@@ -38,9 +38,7 @@ On 2 October 2026, [Andrej Karpathy posted](https://x.com/karpathy/status/210581
 
 The post then goes up a ladder: diagrams, then HTML pages, then explainer videos. His conclusion is that our work moves "up the abstractions into oversight and understanding". Clear output is the bottleneck, and writing is the first step.
 
-[![Simplified Technical English: overview. Document structure, anatomy of STE sentences, verb forms, dictionary entries, writing rule limits and history.](assets/ste100-overview.png)](assets/ste100-overview.png)
-
-*The STE overview graphic from [Karpathy's post](https://x.com/karpathy/status/2105819303471976479). Click to enlarge. Note: a later fact check found errors in the dictionary panel (D). In ASD-STE100 Issue 9, "approximately" is approved, "TEST" is approved only as a noun (not as a verb), and there is no entry for "in order to". This skill follows Issue 9.*
+[Karpathy's original STE graphic](assets/ste100-overview.png) illustrates the aerospace standard. Panel D contains dictionary errors. In ASD-STE100 Issue 9, "approximately" is approved, "TEST" is approved only as a noun, and "in order to" has no entry.
 
 **ASD-STE100** (Simplified Technical English) is from the 1980s aerospace industry. It was made for mechanics whose first language is not English, because a misread step on an aircraft can kill. Its rules:
 
@@ -67,13 +65,28 @@ Karpathy's tip is about readability. It does not remove chatbot phrases, so Pass
 
 ## How to read the skill
 
-[SKILL.md](SKILL.md) has two numbered lists:
+In the default Humanize mode, edit in two passes. Fidelity governs both passes and every extension. Combine the extensions that fit the text.
 
-- **§1 to §31:** the AI tells (Pass 1).
-- **S1 to S15:** the STE80 structure rules (Pass 2).
-- **Part 2, principles 1 to 5:** readable bulk text (lists, tables, feeds).
-- **Part 3:** the PR body and commit message template.
-- **Part 4:** user-facing docs rules (READMEs and similar).
+```mermaid
+flowchart TD
+    accTitle: How the prose skill edits a draft
+    accDescr: Preserve facts, conditions, certainty, and exact wording where required. Remove AI tells, then apply STE80 sentence structure. Combine any extensions the reader needs.
+    meaning["Preserve the source meaning<br/>Keep facts, conditions and certainty"]
+    tells["Pass 1 · Remove AI tells<br/>Cut stock phrases and empty claims"]
+    ste["Pass 2 · Apply STE80<br/>Name the actor and give each idea its own sentence"]
+    form{"What does the reader need?"}
+    bulk["Part 2 · Lists and feeds<br/>Lead with what differs"]
+    pr["Part 3 · PRs and commits<br/>Follow the repository template"]
+    docs["Part 4 · User-facing docs<br/>Show the common use first"]
+    action["Part 5 · Actionable output<br/>Lead with the next action<br/>Number the steps"]
+    meaning --> tells --> ste --> form
+    form --> bulk
+    form --> pr
+    form --> docs
+    form --> action
+```
+
+[SKILL.md](SKILL.md) numbers the AI tells §1 to §31 and the STE80 rules S1 to S15. For instructions a reader with ADHD can act on, [Part 5](references/actionable-output.md) explains how to group long procedures and make progress visible.
 
 Both lists are compact tables with a short example. Pass 2 says what changes between **80%** and **Strict**. The full entries, with **Watch for**, **Problem**, **Before** and **After**, are in [references/ai-tells.md](references/ai-tells.md) and [references/ste80-rules.md](references/ste80-rules.md). *Weak alone* means: act only if other tells are near. The skill reports its edits by number, for example "§1, §8, S2", so you can look each one up.
 
