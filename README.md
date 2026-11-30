@@ -38,7 +38,13 @@ On 2 October 2026, [Andrej Karpathy posted](https://x.com/karpathy/status/210581
 
 The post then goes up a ladder: diagrams, then HTML pages, then explainer videos. His conclusion is that our work moves "up the abstractions into oversight and understanding". Clear output is the bottleneck, and writing is the first step.
 
-[Karpathy's original STE graphic](assets/ste100-overview.png) illustrates the aerospace standard. Panel D contains dictionary errors. In ASD-STE100 Issue 9, "approximately" is approved, "TEST" is approved only as a noun, and "in order to" has no entry.
+For the prose skill’s primary editing flow, follow the [Mermaid diagram](#how-to-read-the-skill). The graphic below shows the aerospace writing standard that inspired Pass 2.
+
+[![Simplified Technical English overview showing sentence structure, verb forms, dictionary entries and writing limits.](assets/ste100-overview.png)](assets/ste100-overview.png)
+
+*From [Karpathy’s post](https://x.com/karpathy/status/2105819303471976479). Click the graphic to enlarge it.*
+
+Panel D contains dictionary errors. In ASD-STE100 Issue 9, "approximately" is approved, "TEST" is approved only as a noun, and "in order to" has no entry.
 
 **ASD-STE100** (Simplified Technical English) is from the 1980s aerospace industry. It was made for mechanics whose first language is not English, because a misread step on an aircraft can kill. Its rules:
 
