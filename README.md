@@ -149,7 +149,7 @@ Does this email sound like AI? Just tell me, don't rewrite it.
 
 **Match your voice.** Add a sample of your own writing. The skill then matches your sentence length, words and punctuation.
 
-**Fidelity first.** The skill instructs the agent to keep facts, uncertainty, advice, permission and exact values such as "40+". These rules take priority over style, including Strict mode. Review the result against the source. The Tests section describes the available evaluation cases.
+**Fidelity first.** The skill instructs the agent to keep facts, uncertainty, advice, permission and exact values such as "40+". These rules take priority over style, including Strict mode. If you ask for a stronger claim than the source supports, the editor keeps the supported wording. Unless you need only the final text, you also get a note explaining what the source does not establish. Review the result against the source. The Tests section describes the available evaluation cases.
 
 ## Pass 1: the 31 AI tells
 

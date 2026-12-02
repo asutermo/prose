@@ -217,6 +217,7 @@ These rules override every style rule, including Strict mode. If a faithful rewr
 
 - **Keep every fact.** If a fact does not fit the style, change the sentence, not the fact.
 - **Keep certainty at its strength.** Preserve uncertainty, advice, permission and conditions. Do not turn "should" into "must", "would" into "will", or association into causation.
+- **Flag unsupported edits.** If a requested edit would make a claim stronger than its source supports, keep the supported wording. In a separate editor's note, say what the source does not establish. Omit the note when returning only the final text.
 - **Keep numbers, names, dates, quotes and identifiers exact.** "40+" stays "40+", not "about 40".
 - **Add nothing to a rewrite.** No new facts, examples, reasons, quotes, sources or warnings. For new text, use supported information. Invent details only when the user requests fiction.
 - **Do not make words vaguer.** If the source does not say what "verify" means, do not expand it.
