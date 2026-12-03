@@ -2,11 +2,11 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Prose is one agent skill for every text a person reads: single documents, bulk skimmable text, and PR/commit text. Much of its body is reused verbatim from Dodaios/ste80-humanizer (MIT) - see [PROVENANCE.md](PROVENANCE.md) for the exact file-by-file breakdown. It combines three methods:
+Prose is one agent skill for every text a person reads: single documents, bulk skimmable text, PR bodies, PR reviews, inline comments, tl;drs, and actionable replies. Much of its body is reused verbatim from Dodaios/ste80-humanizer (MIT) - see [PROVENANCE.md](PROVENANCE.md) for the exact file-by-file breakdown. It combines three methods:
 
-1. **The humanizer method.** Remove the AI tells from Wikipedia's [Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing), in the catalog of [blader/humanizer](https://github.com/blader/humanizer), extended to 31 tells.
+1. **The humanizer method.** Remove the AI tells from Wikipedia's [Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing), in the catalog of [blader/humanizer](https://github.com/blader/humanizer), extended to 36 tells.
 2. **Karpathy's STE80 method.** Rebuild the sentences "80% of the way to ASD-STE100", the controlled English of aircraft maintenance manuals.
-3. **Readable text at scale.** The five principles from Full Stack Data Lab for lists, tables and feeds a human scans fast, plus a PR-body template from Humanlayer's show-me skill.
+3. **Readable text at scale.** The five principles from Full Stack Data Lab for lists, tables, and feeds a human scans fast, plus PR body, review, comment, tl;dr, user-facing doc, and actionable-output rules.
 
 **Before:**
 > Great question! Kubernetes liveness probes are a powerful mechanism that enables the kubelet to determine whether a container is healthy — and it's not just a health check, it's your first line of defense. When a probe fails, the container will be automatically restarted by the kubelet, ensuring that your application remains available. However, it's important to note that misconfigured probes could potentially cause cascading restarts, so parameters like `initialDelaySeconds` and `failureThreshold` should be carefully tuned.
@@ -82,7 +82,7 @@ flowchart TD
     ste["Pass 2 · Apply STE80<br/>Name the actor and give each idea its own sentence"]
     form{"What does the reader need?"}
     bulk["Part 2 · Lists and feeds<br/>Lead with what differs"]
-    pr["Part 3 · PRs and commits<br/>Follow the repository template"]
+    pr["Part 3 · PRs, reviews, comments, tl;drs<br/>Lead with the verdict and evidence"]
     docs["Part 4 · User-facing docs<br/>Show the common use first"]
     action["Part 5 · Actionable output<br/>Lead with the next action<br/>Number the steps"]
     meaning --> tells --> ste --> form
@@ -92,7 +92,7 @@ flowchart TD
     form --> action
 ```
 
-[SKILL.md](SKILL.md) numbers the AI tells §1 to §31 and the STE80 rules S1 to S15. For instructions a reader with ADHD can act on, [Part 5](references/actionable-output.md) explains how to group long procedures and make progress visible.
+[SKILL.md](SKILL.md) numbers the AI tells §1 to §36 and the STE80 rules S1 to S15. The four extensions cover [bulk text](references/text-at-scale.md) (Part 2), [PRs, reviews, comments, and tl;drs](references/pr-and-reviews.md) (Part 3), [user-facing docs](references/user-facing-docs.md) (Part 4), and [actionable output](references/actionable-output.md) (Part 5).
 
 Both lists are compact tables with a short example. Pass 2 says what changes between **80%** and **Strict**. The full entries, with **Watch for**, **Problem**, **Before** and **After**, are in [references/ai-tells.md](references/ai-tells.md) and [references/ste80-rules.md](references/ste80-rules.md). *Weak alone* means: act only if other tells are near. The skill reports its edits by number, for example "§1, §8, S2", so you can look each one up.
 
@@ -144,14 +144,15 @@ Does this email sound like AI? Just tell me, don't rewrite it.
 | Mode | When | What it does |
 |---|---|---|
 | **Humanize (default)** | Normal requests | Pass 1 fully, Pass 2 at 80%. Keeps your voice. |
-| **Light** | "light touch", "just remove the AI stuff" | Pass 1, plus only the worst sentences from Pass 2. |
+| **Terse** | "be terse", "short", chat replies, tl;drs, PR reviews, inline comments | Pass 1, active voice (S6), one term per thing (S11), 18-word sentence cap, output budgets, wrapper cuts, relaxed S4 fragments in bullets and comments. |
+| **Light** | "light touch", "just remove the AI stuff" | Pass 1, synonym cycling (S11), and Pass 2 only on the worst sentences. |
 | **Strict STE** | "strict", "full STE", procedures, safety notes | Pass 1 and all of Pass 2 at 100%. |
 
 **Match your voice.** Add a sample of your own writing. The skill then matches your sentence length, words and punctuation.
 
 **Fidelity first.** The skill instructs the agent to keep facts, uncertainty, advice, permission and exact values such as "40+". These rules take priority over style, including Strict mode. If you ask for a stronger claim than the source supports, the editor keeps the supported wording. Unless you need only the final text, you also get a note explaining what the source does not establish. Review the result against the source. The Tests section describes the available evaluation cases.
 
-## Pass 1: the 31 AI tells
+## Pass 1: the 36 AI tells
 
 | # | Tell | Before | After |
 |---|---|---|---|
@@ -174,7 +175,7 @@ Does this email sound like AI? Just tell me, don't rewrite it.
 | 14 | **Vague association** | The outage was linked to the DNS change. | Keep this wording unless the source establishes the cause. |
 | 15 | **Shallow -ing riders** | ..., highlighting its commitment to accessibility | (cut) |
 | 16 | **Sales language** | Our groundbreaking editor runs inside VS Code. | The editor runs inside VS Code. |
-| 17 | **Borrowed authority** | Experts agree it's the future. It was on the Hacker News front page in May. | It was on the Hacker News front page in May. |
+| 17 | **Borrowed authority & source filler** | Experts agree it's the future. Filings identify it as a CLI tool. It was on the Hacker News front page in May. | It is a CLI tool. It was on the Hacker News front page in May. |
 | 18 | **Avoiding is / has** | The folder serves as the settings hub and boasts 40 options. | The folder holds the settings. It has 40 options. |
 | **D. Formatting by rule** ||||
 | 19 | **Bold as decoration** | **Performance:** Pages now load faster. | Pages now load faster. |
@@ -182,7 +183,7 @@ Does this email sound like AI? Just tell me, don't rewrite it.
 | 21 | **Curly quotes** (*weak alone*) | “true” | "true" |
 | **E. Leftovers from the chat and the draft** ||||
 | 22 | **Chatbot residue** | Great question! ... I hope this helps! | (cut the wrapper) |
-| 23 | **Knowledge-limit hedges** | While details are limited, it was likely created around 2015. | The sources do not say. |
+| 23 | **Knowledge-limit & source hedges** | While details are limited and the sources omit a creation date, it was likely created around 2015. In the provided sources, it should be treated as illustrative rather than definitive. | The sources do not say when it was created. It is illustrative, not definitive. |
 | 24 | **Heading repeated** | ## Security / Security is important. | (cut the line) |
 | 25 | **Writing about the document** | This function was added to look up users in a hash map. | This function looks up users in a hash map. |
 | **F. Writing for the wrong reader** ||||
@@ -193,6 +194,12 @@ Does this email sound like AI? Just tell me, don't rewrite it.
 | 29 | **Rhetorical question, then answer** | What makes an API good? It comes down to predictability. | A good API is predictable. |
 | 30 | **Sentence-opener tics** | So, the results were mixed. Interestingly, adoption went up. | The results were mixed. Adoption went up. |
 | 31 | **Reassurance kickers** | You might not have tests yet. And that's okay. | You might not have tests yet. |
+| **H. Edit summaries, comments, and leaked artifacts** ||||
+| 32 | **Canned edit assurances** | Refined auth docs for clarity, flow, and compliance: renamed `parse_hdr` to `parse_header`. | Renamed `parse_hdr` to `parse_header` in the auth docs. |
+| 33 | **Stating what was not changed** | Fixed CSV quoting while preserving existing flags and schema. | Fixed CSV quoting. |
+| 34 | **Clerk / support comment tone** | I carefully reviewed your comment. Please point out specific issues. Updated line 42. | Updated line 42. |
+| 35 | **Section wrap-up openers** | Overall, pooling cut p99 latency from 420 ms to 95 ms. | Pooling cut p99 latency from 420 ms to 95 ms. |
+| 36 | **Leaked templates & tracking URLs** | Shipped 2026-XX-XX. See [guide](https://example.com/?utm_source=chatgpt.com). | See [guide](https://example.com/). (Add the real date if known.) |
 
 ## Pass 2: the 15 STE80 rules
 
@@ -201,7 +208,7 @@ Does this email sound like AI? Just tell me, don't rewrite it.
 | S1 | One idea per sentence | 80% allows two linked facts with "and" or "because" |
 | S2 | Short sentences: 20 words (instructions), 25 (descriptions) | 80% allows a small overrun |
 | S3 | Condition first: "If X, do Y." | Same |
-| S4 | Do not drop words ("the", "a", "that") | 80% allows fragments in tables and headings |
+| S4 | Do not drop words ("the", "a", "that") | 80% allows fragments in tables, headings, labels, and Terse bullets |
 | S5 | Lists for steps and complex content | Same |
 | S6 | Active voice | Same |
 | S7 | Simple tenses only | Same |
@@ -226,17 +233,17 @@ Single-document rules do not fix a list of 30 items. Full Stack Data Lab's five 
 4. **Variation only where it means something.** Use consistent slots without inventing missing details or dropping facts to make items match.
 5. **Verb connotation matches purpose.** "Users complain" on a complaints dashboard, "Users love" on a praise dashboard.
 
-The full procedure is in [SKILL.md](SKILL.md), Part 2.
+The full rationale and seven-step procedure are in [references/text-at-scale.md](references/text-at-scale.md).
 
-## Part 3: PR and commit text
+## Part 3: PRs, reviews, comments, and tl;drs
 
-Adapted from Humanlayer's show-me skill (MIT). Your requested format or repository template takes priority. Otherwise, the fallback PR body has three sections:
+Full templates, visual picker, and examples are in [references/pr-and-reviews.md](references/pr-and-reviews.md).
 
-- **Summary** - the smallest view that makes the point. Pseudocode for logic, a call tree for control flow, a component tree for UI, a shallow file tree for refactors, Mermaid for interactions. A diff when the surrounding shape already exists.
-- **Evidence** - before and after. Screenshots are S-tier. Execution output is A-tier: the exact test that failed and now passes.
-- **Merge Danger** - one-way or two-way door, and a one-word blast radius.
-
-Commit messages: subject in the repository's own shape, body with the why, and a `Tested:` line. The line lists only commands actually observed to run. Everything prepared but not run goes under `Not-tested:`. Never claim test, CI or review state that was not observed.
+- **PR bodies** (adapted from Humanlayer's show-me skill, MIT): your requested format or repository template takes priority. Otherwise, the fallback PR body has `Summary` (smallest visual), `Evidence` (before and after), and `Merge Danger` (one-way or two-way door plus a one-word blast radius).
+- **PR reviews:** lead with the verdict (`Approve`, `Request changes`, or `Comment`), put `Blocking` defects before `Nits` and `Questions`, give file, line, failure mode, and concrete fix, and never restate the diff.
+- **Inline comments and issue replies:** one point per comment, ask or decision in the first sentence, no H2/H3 heading walls in short replies, no praise openers or clerk sign-offs (§34).
+- **tl;drs and summaries:** verdict or outcome first, 1 to 3 sentences or at most 5 bullets with discriminating words first, no meta-lead, open blockers stated plainly.
+- **Commit messages:** subject in the repository's own shape, body with the why (omitted when the subject suffices), and `Tested:` / `Not-tested:` lines listing only observed vs unrun commands. Never claim test, CI, or review state that was not observed.
 
 ## Part 4: user-facing docs
 
@@ -248,10 +255,11 @@ Adapted from the i-have-adhd skill by Ayoub Ghriss (MIT). For text the reader mu
 
 ## Checker
 
-`scripts/ste_check.py` is a small Python linter with no dependencies. It flags many Pass 1 tells, such as not-X-but-Y, chatbot phrases, run-ups, fake depth, stacked hedges, vague authority and association, "-ing" riders, inflated claims, AI words, hyphen pairs and curly quotes. It also flags the measurable Pass 2 rules: sentence and paragraph length, semicolons, dashes, passive voice, perfect and progressive tenses, "-ing" forms and phrasal verbs.
+`scripts/ste_check.py` is a small Python linter with no dependencies. It flags Pass 1 tells (not-X-but-Y and reversed parallelisms, chatbot phrases, run-ups, fake depth, stacked hedges, vague authority and association, source disclaimers, "-ing" riders, inflated claims, AI words, wordy wrappers, edit-summary assurances, clerk tone, section wrap-ups, placeholders, LLM `utm_source` URLs, hyphen pairs, and curly quotes) and measurable Pass 2 and Terse rules (sentence and paragraph length, 18-word cap and weak intensifiers in `--terse`, semicolons, dashes, passive voice, perfect and progressive tenses, "-ing" forms, and phrasal verbs).
 
 ```bash
 python scripts/ste_check.py README.md
+python scripts/ste_check.py --terse comment.md
 python scripts/ste_check.py --strict docs/runbook.md
 cat draft.txt | python scripts/ste_check.py -
 ```

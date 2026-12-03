@@ -1,6 +1,6 @@
 # Guide for agents
 
-This repo is one agent skill, `prose`. `SKILL.md` at the root is the skill. Pass 1 lists the 31 AI tells in a table (§1 to §26 in the order of blader/humanizer, §27 to §31 from its patterns 30-34). Pass 2 lists the STE80 structure rules (S1 to S15). Part 2 lists the bulk-text principles, Part 3 the PR template, Part 4 the user-facing docs rules. Follow these rules when you change it.
+This repo is one agent skill, `prose`. `SKILL.md` at the root is the skill. Pass 1 lists the 36 AI tells in tables (§1 to §26 in the order of blader/humanizer, §27 to §31 from its patterns 30 to 34, §32 to §36 from Wikipedia's edit-summary, comment, and artifact signs). Pass 2 lists the STE80 structure rules (S1 to S15). Part 2 covers bulk text, Part 3 covers PR bodies, reviews, comments, tl;drs, and commit messages, Part 4 covers user-facing docs, and Part 5 covers actionable output. Follow these rules when you change it.
 
 - **Write in the style the skill teaches.** Short sentences, active voice, simple tenses, one term per thing.
 - **Keep the release version in sync** in `SKILL.md` (`metadata.version`) and the latest release heading in `CHANGELOG.md`. This repo does not ship plugin manifests.

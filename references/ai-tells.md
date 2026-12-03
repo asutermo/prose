@@ -1,5 +1,3 @@
-> Note: this file documents §1 to §26. Tells §27 to §31 (showmanship and false depth, from blader/humanizer patterns 30-34) are documented in the Pass 1 table in SKILL.md.
-
 # Pass 1: AI tells in full
 
 ## A. Staging instead of stating
@@ -8,12 +6,16 @@ These are the strongest and most frequent tells. Act on one sighting.
 
 ### §1. Not X but Y
 
-**Watch for:** not X but Y; not just, not only, not merely X, but Y; it's not X, it's Y; X rather than Y; the same contrast across two sentences ("This doesn't mean X. It means Y."); a clipped negative tail ("..., no guessing"). Every language has this formula. Treat it the same way.
+**Watch for:** not X but Y; not just, not only, not merely X, but Y; it's not X, it's Y; reversed negative parallelisms ("Y rather than X", "Rather than simply X, Y"); "no X, no Y, just Z"; the same contrast across two sentences ("This doesn't mean X. It means Y."); a clipped negative tail ("..., no guessing"). Every language has this formula. Treat it the same way.
 **Problem:** The negative half names something nobody claimed, so the positive half sounds bigger. It adds weight but no claim. State the point. Keep a contrast only if the reader really believes the X half, or if both halves carry information.
 **Before:**
 > It's not just a faster build tool, it's a new way to think about your pipeline. It caches each step, so a rebuild after a small change takes seconds.
 **After:**
 > The faster build tool caches each step, so a rebuild after a small change takes seconds.
+**Before (reversed):**
+> Rather than simply running tests, the tool caches each build step.
+**After:**
+> The tool runs tests and caches each build step.
 **Before (split across sentences):**
 > This doesn't mean tests are optional. It means the linter catches the easy errors first.
 **After:**
@@ -136,7 +138,7 @@ The fact underneath is usually sound. Keep it and remove the dressing.
 
 ### §12. Overused AI words
 
-**Watch for:** actually, additionally, align with, bolstered, crucial, deep dive, delve, enduring, enhance, garner, gate/gated (figurative), highlight (verb), interplay, intricate, key (adjective), landscape (abstract), leverage, meticulous, pivotal, quietly, robust (figurative), seamless, showcase, tapestry, testament, underscore (verb), utilize, valuable, vibrant
+**Watch for:** actually, additionally, align with, boasts, bolstered, crucial, deep dive, delve, emphasizing, enduring, enhance, fostering, garner, gate/gated (figurative), highlight (verb), interplay, intricate/intricacies, key (adjective), landscape (abstract), leverage, meticulous, pivotal, quietly, robust (figurative), seamless, showcase, tapestry, testament, underscore (verb), utilize, valuable, vibrant, vital
 **Problem:** Models use these words far more often than people, especially in groups. They are tells wherever they appear. A formal word outside this list is not a tell by itself. STE gives the plain swap: see `references/word-swaps.md`.
 **Before:**
 > Additionally, the new SDK leverages a robust caching layer that stores API responses on the device so screens load faster on slow networks, showcasing our meticulous commitment to performance across the evolving landscape of mobile development.
@@ -145,8 +147,8 @@ The fact underneath is usually sound. Keep it and remove the dressing.
 
 ### §13. Inflated significance
 
-**Watch for:** stands as a testament, a pivotal or crucial moment, plays a key role, marking or shaping the, underscores its importance, reflects a broader, lasting legacy, setting the stage for, evolving landscape, indelible mark; "Despite these challenges... continues to thrive"; sections called "Challenges and Legacy" or "Future Outlook"; the future looks bright, exciting times ahead
-**Problem:** An ordinary detail is said to mark a change, prove a legacy or promise a future. It shows up as a phrase, a stock "challenges and outlook" section, or a send-off paragraph. Keep the fact. End on the last concrete fact.
+**Watch for:** stands as a testament, a pivotal or crucial moment, plays a key role, marking or shaping the, underscores its importance, reflects a broader, forms part of the wider, distinction matters because, has/have shaped conversations/discussions/debates about, lasting legacy, setting the stage for, evolving landscape, indelible mark; "Despite these challenges... continues to thrive"; sections called "Challenges and Legacy" or "Future Outlook"; the future looks bright, exciting times ahead
+**Problem:** An ordinary detail is said to mark a change, prove a legacy, shape broader debates, or promise a future. It shows up as a phrase, a stock "challenges and outlook" section, or a send-off paragraph. Keep the fact. End on the last concrete fact.
 **Before:**
 > Version 2.0 adds a CLI and drops support for Node 16, marking a pivotal moment in the project's journey and reflecting a broader shift toward developer-first tooling.
 **After:**
@@ -183,14 +185,14 @@ The fact underneath is usually sound. Keep it and remove the dressing.
 **After:**
 > The editor runs inside VS Code and checks spelling as you type.
 
-### §17. Borrowed authority
+### §17. Borrowed authority and source-existence filler
 
-**Watch for:** experts argue, observers have noted, industry reports, some critics, several publications; featured in [list of outlets]; over N followers
-**Problem:** A name or an unnamed authority stands in for what was said. If the source names who said what, use that. Otherwise cut the claim or the list. A missing citation alone is not a tell. Never invent a source.
+**Watch for:** experts argue, observers have noted, industry reports, some critics, several publications; featured in [list of outlets]; over N followers; "databases/records/filings/docs identify X as..."; "maintains an active/strong digital or social media presence"
+**Problem:** An unnamed authority, a prestige outlet list, or a stilted mention of how a database lists the subject stands in for the actual fact. State the fact or name who said what. Cut empty source-existence filler. A missing citation alone is not a tell. Never invent a source.
 **Before:**
-> Experts agree that Rust is the future of systems programming. The project is written in Rust. It has been featured in TechCrunch, Wired, The Verge and Hacker News, with a front-page appearance on Hacker News in May.
+> Experts agree that Rust is the future of systems programming. The project is written in Rust. Company filings identify it as a CLI tool, and it maintains an active digital presence. It has been featured in TechCrunch, Wired, The Verge and Hacker News, with a front-page appearance on Hacker News in May.
 **After:**
-> The project is written in Rust. It was on the front page of Hacker News in May.
+> The project is a CLI tool written in Rust. It was on the front page of Hacker News in May.
 
 ### §18. Avoiding is, are and has
 
@@ -244,14 +246,14 @@ Remove these outright. Nothing here needs rewriting.
 **After:**
 > A JWT has three parts: a header, a payload and a signature.
 
-### §23. Knowledge-limit disclaimers and guesses
+### §23. Knowledge-limit disclaimers, source-usage hedges, and guesses
 
-**Watch for:** as of [date], up to my last training update, while specific details are limited, based on available information, not publicly available, not widely documented, maintains a low profile, likely [grew up, began], it is believed that
-**Problem:** The text says where the model's knowledge ends, or admits it found no source and then fills the gap with a guess. State what the source does not show, or cut the sentence.
+**Watch for:** as of [date], up to my last training update, while specific details are limited, based on available information, not publicly available, not widely documented, maintains a low profile, likely [grew up, began], it is believed that; corrective framings ("should be treated/presented as X rather than Y", "does not by itself establish", "should not be confused with", "in the provided/available sources / search results")
+**Problem:** The text announces where the model's knowledge ends, guesses to fill a gap, or lectures the reader on how to interpret a source instead of stating what the source shows. State the verified fact or what the source omits, or cut the sentence. Keep real scope limits when they affect a decision.
 **Before:**
-> While details about the library's origins are limited and the sources do not give a creation date, it was likely created around 2015 to address performance concerns.
+> While details about the library's origins are limited and the sources do not give a creation date, it was likely created around 2015. In the available search results, the benchmark should be treated as illustrative rather than definitive, and does not by itself establish production readiness.
 **After:**
-> The sources do not say when the library was created. (Or cut the sentence.)
+> The sources do not say when the library was created. The benchmark is illustrative and does not prove production readiness.
 
 ### §24. A heading repeated in the first sentence
 
@@ -288,3 +290,101 @@ A model writes for a reader with no context. A reply in a thread has a reader wh
 > Yes, you're right that the cron job fails on the first of the month. I looked into it: the job uses the local time zone, and on the first the date math rolls back to the previous month, which has fewer days. I tested it with three dates. So I think we should switch to UTC.
 **After:**
 > I think we should switch the job to UTC. The local time zone breaks the date math on the first of the month.
+
+## G. Showmanship and false depth
+
+Adapted from blader/humanizer patterns 30 to 34.
+
+### §27. Forced metaphors
+
+**Watch for:** strained or mixed metaphors, or a metaphor that the next sentence has to explain ("The codebase is a garden. Tend it by...").
+**Problem:** Decorative imagery delays the concrete point and reads like LinkedIn copy. Cut the metaphor and state the literal action or fact.
+**Before:**
+> The codebase is a garden. Tend it every sprint by deleting unused code before the weeds choke the build.
+**After:**
+> Delete unused code every sprint.
+
+### §28. Dramatic fragmentation
+
+**Watch for:** subjectless staccato runs ("The catalog. Priced by usage. Per call."), or a quotable one-line kicker at the end of every section.
+**Problem:** Choppy fragments mimic punchy ad copy and force extra parsing. Fold them back into a real sentence with a subject. (Note: deliberate terse fragments in tables, headings, and Terse-mode bullets are different; this tell targets dramatic prose runs.)
+**Before:**
+> The catalog. Priced by usage. Per call. Every time.
+**After:**
+> The catalog is priced by usage, per call.
+
+### §29. Rhetorical question, then answer
+
+**Watch for:** "What if...?", "Ever wondered...?", "Why does this matter?", or a setup question answered immediately in the next sentence.
+**Problem:** The question stalls the reader for dramatic effect. State the point directly.
+**Before:**
+> What makes an API reliable? It comes down to predictable error codes and idempotent retries.
+**After:**
+> A reliable API uses predictable error codes and idempotent retries.
+
+### §30. Sentence-opener tics
+
+**Watch for:** "So, ...", "Look, ...", habitual "And"/"But" starters, "I think" before an established fact, and adverb openers ("Interestingly,", "Importantly,", "Crucially,", "Notably,", "Remarkably,").
+**Problem:** Filler openers tell the reader how to react instead of letting the fact carry its own weight. Drop the opener and start with the substance.
+**Before:**
+> So, the results were mixed. Interestingly, adoption went up while latency stayed flat.
+**After:**
+> The results were mixed. Adoption went up while latency stayed flat.
+
+### §31. Reassurance kickers
+
+**Watch for:** "And that's okay.", "There's no shame in...", "You're not alone.", "It's completely normal."
+**Problem:** Condescending comfort lines pad the ending and add no information. Make the point and stop.
+**Before:**
+> You might not have integration tests yet. And that's okay.
+**After:**
+> You might not have integration tests yet.
+
+## H. Edit summaries, comments, and leaked artifacts
+
+Adapted from the Edit summaries, Comment-specific indicators, Phrasal templates, and Historical indicators sections of Wikipedia's Signs of AI writing.
+
+### §32. Canned edit-summary assurances
+
+**Watch for:** "refined/enhanced/enriched/streamlined for clarity and flow", "ensured adherence/compliance with guidelines", "improved readability and neutral tone", "improved attribution".
+**Problem:** Vague quality promises replace the actual diff. State the concrete change you made.
+**Before:**
+> Refined the authentication section for clarity, flow, and compliance with project guidelines: renamed `parse_hdr` to `parse_header` and added a timeout check.
+**After:**
+> Renamed `parse_hdr` to `parse_header` and added a timeout check in the authentication section.
+
+### §33. Stating what was not changed
+
+**Watch for:** "while preserving existing behavior/structure", "retained existing formatting", "avoided breaking changes", "aimed to keep".
+**Problem:** Echoes the user's constraints back as if doing nothing were an accomplishment. Cut it unless a reviewer asked you to confirm a specific invariant.
+**Before:**
+> Fixed the CSV quoting bug while preserving the existing CLI flags, output schema, and error handling.
+**After:**
+> Fixed the CSV quoting bug.
+
+### §34. Clerk and customer-service comment tone
+
+**Watch for:** "I carefully reviewed...", "apologies for any inconvenience this may have caused", "please point out any specific issues so I can address them", "let's focus on improving...", or multi-section `##`/`###` Markdown walls inside short PR or issue comments.
+**Problem:** Sounds like a support script rather than a peer engineer. Reply directly to the technical point in plain prose.
+**Before:**
+> Thank you for the feedback! I have carefully reviewed your comment and apologize for any inconvenience this may have caused. If there are any other specific issues that need to be resolved, please point them out to me and I will address them promptly. I updated line 42 to handle empty tokens.
+**After:**
+> Updated line 42 to handle empty tokens.
+
+### §35. Section wrap-up openers
+
+**Watch for:** "In summary,", "In conclusion,", "Overall,", "To sum up," at the start of a closing paragraph or section.
+**Problem:** Signals a redundant recap. Delete the opener; if the whole paragraph only repeats earlier lines, delete the paragraph.
+**Before:**
+> Overall, switching to connection pooling reduced p99 latency from 420 ms to 95 ms.
+**After:**
+> Switching to connection pooling reduced p99 latency from 420 ms to 95 ms.
+
+### §36. Leaked templates and tracking URLs
+
+**Watch for:** unfilled placeholders (`[Insert name]`, `[Add URL here]`, `[Your team]`, `2026-XX-XX`) and LLM referral query parameters (`?utm_source=chatgpt.com`, `&utm_source=openai`, `utm_source=perplexity`).
+**Problem:** Proves the text was pasted without review and breaks links or dates. Replace every placeholder with the real value or delete it, and strip tracking parameters from URLs.
+**Before:**
+> Released on 2026-XX-XX. See the [migration guide](https://example.com/guide?utm_source=chatgpt.com) and contact [Insert owner].
+**After:**
+> See the [migration guide](https://example.com/guide). (Add the real release date and owner if known.)
