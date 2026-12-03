@@ -53,6 +53,9 @@ SYNC_PAIRS = [
     "references/strict-mode.md",
     "references/worked-example.md",
     "references/user-facing-docs.md",
+    "references/actionable-output.md",
+    "references/text-at-scale.md",
+    "references/pr-and-reviews.md",
     "scripts/ste_check.py",
     "scripts/check_prose.py",
 ]

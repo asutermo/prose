@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """ste_check: a small heuristic linter for AI tells and STE-style (ASD-STE100-inspired) English.
 
-Part of the ste80-humanizer skill. It finds places to look at.
+Part of the prose skill. It finds places to look at.
 It does not prove compliance with ASD-STE100 and it is not an AI detector.
 No dependencies. Python 3.8+.
 
 Usage:
     python ste_check.py FILE [FILE ...]
+    python ste_check.py --terse FILE
     python ste_check.py --strict FILE
     cat draft.txt | python ste_check.py -
     python ste_check.py --json FILE
@@ -47,11 +48,30 @@ SWAPS = {
     "showcase": "show", "streamline": "simplify", "empower": "let, help",
     "harness": "use", "foster": "help", "underscore": "show",
     "game-changer": "(delete)", "tapestry": "(delete)", "testament": "(delete) or say what it shows",
-    "elevate": "improve", "unlock": "let, give", "intricate": "complex", "meticulous": "careful",
+    "elevate": "improve", "unlock": "let, give", "intricate": "complex", "intricacies": "details",
+    "meticulous": "careful", "meticulously": "carefully",
     "vibrant": "(delete)", "enhance": "improve", "groundbreaking": "(fact or delete)",
     "cutting-edge": "(fact or delete)", "world-class": "(fact or delete)", "best-in-class": "(fact or delete)",
     "renowned": "(fact or delete)", "stunning": "(delete)", "breathtaking": "(delete)",
-    "serves as": "is", "stands as": "is", "boasts": "has",
+    "serves as": "is", "stands as": "is", "functions as": "is", "operates as": "is",
+    "boasts": "has", "refers to": "means, names",
+    "actually": "(delete)",
+    "align with": "match, fit", "bolstered": "strengthened, supported", "deep dive": "review, look",
+    "enduring": "lasting", "garner": "get, draw", "interplay": "interaction",
+    "quietly": "(delete)", "valuable": "useful", "vital": "important, necessary",
+    "the fact that": "(delete)", "in terms of": "(rephrase)",
+    "with respect to": "about", "with regard to": "about",
+    "in the process of": "(delete)", "is able to": "can", "are able to": "can",
+    "at this point in time": "now",
+}
+
+TERSE_ONLY_SWAPS = {
+    "very": "(delete or give a number)",
+    "really": "(delete)",
+    "quite": "(delete)",
+    "basically": "(delete)",
+    "essentially": "(delete)",
+    "significantly": "(give a number)",
 }
 
 STRICT_ONLY_SWAPS = {
@@ -91,6 +111,26 @@ TELLS = [
     (r"\b(?:is|are|was|were) associated with\b|\b(?:in connection with|linked to|tied to)\b", "vague-association", "vague connection: name the relation (founded, caused, part of)"),
     (r"\b(?:is|are|was|were|be)(?:\s+\w+ly)?\s+(?:high-quality|well-known|well-documented|long-term|real-time|well-tested|client-facing)\b", "hyphen-pair", "drop the hyphen after the noun ('is well documented')"),
     (r"^(?:that'?s|this is) (?:the real|why it|what) ", "closer", "possible one-line closer: cut it if it repeats the point"),
+    (r"\brather than (?:simply|merely|just)\b", "not-x-but-y", "reversed 'rather than simply X' framing: state what it does"),
+    (r"\bno [^.,;]{1,30},\s*no [^.,;]{1,30},\s*just\b", "not-x-but-y", "'no X, no Y, just Z' framing: state the point"),
+    (r"\bshould be (?:treated|presented|viewed) as\b[^.]{0,80}\brather than\b", "source-disclaimer", "corrective framing: state what the source shows directly"),
+    (r"\bdoes not by itself establish\b|\bin the (?:provided|available) (?:sources|search results)\b|\bshould not be confused with\b", "source-disclaimer", "meta-disclaimer about sources: state the verified fact or omission directly"),
+    (r"\b(?:records|databases|listings|filings|materials|docs) identify\b[^.]{0,50}\bas\b", "source-filler", "source-existence filler: state the fact directly"),
+    (r"\b(?:has|have) shaped (?:conversations|discussions|debates?) about\b|\bforms part of the wider\b|\bdistinction (?:matters|is important) because\b", "inflation", "inflated significance: state the concrete effect"),
+    (r"\bmaintains an? (?:active|strong) (?:digital|online|social media) presence\b", "inflation", "boilerplate online-presence claim: cut or name the actual channel"),
+    (r"\band that'?s okay\b|\bno shame in\b|\byou'?re not alone\b|\bit'?s completely normal\b", "reassurance", "reassurance kicker: delete and stop on the point"),
+    (r"(?:^|[.!?]\s+)(?:interestingly|importantly|crucially|notably|remarkably),\s", "opener-tic", "adverb opener: drop it and start with the substance"),
+    (r"\b(?:when it comes to|in a world where|moving forward|circle back|double down|take a step back|on the same page|make no mistake|it turns out|let me be clear|lean into)\b", "cliche", "blog/marketing cliche: replace with the plain claim"),
+    (r"\b(?:refined|enhanced|enriched|streamlined|revised|improved)\b[^.]{0,60}\b(?:clarity|flow|readability|neutral tone|encyclopedic tone|compliance)\b", "edit-assurance", "canned edit-summary assurance: state the concrete edit"),
+    (r"\bensured (?:that )?[^.]{0,40}\b(?:adheres? to|complies? with)\b", "edit-assurance", "canned compliance assurance: state the concrete edit"),
+    (r"\b(?:while (?:preserving|retaining)|retained|avoided breaking)\b[^.]{0,40}\b(?:existing|original|changes|flags|behavior|structure|formatting)\b", "unchanged-note", "stating what was not changed: cut unless a reviewer asked"),
+    (r"\b(?:carefully reviewed|apolog(?:i[sz]e|ies) for any inconvenience|please point out (?:any )?specific issues)\b", "clerk-tone", "clerk/support comment tone: answer the technical point directly"),
+    (r"(?:^|[.!?]\s+)(?:in summary|in conclusion|overall|to sum up),\s", "section-wrapup", "section wrap-up opener: delete the opener or the redundant recap"),
+    (r"\[(?:insert|add|your) [^\]]{2,40}\](?!\[)|\b20\d{2}-xx-xx\b", "placeholder", "unfilled template placeholder: supply the real value or delete"),
+]
+
+RAW_TELLS = [
+    (r"[?&]utm_source=(?:chatgpt(?:\.com)?|openai|claude(?:[._]ai)?|perplexity)\b", "tracking-url", "LLM referral tracking parameter in URL: strip utm_source"),
 ]
 
 PHRASAL = [
@@ -109,7 +149,7 @@ ING_NOUN_OK = {
     "meaning", "morning", "evening", "ceiling", "padding", "spacing",
     "rendering", "hosting", "tooling", "training", "pricing", "billing",
     "encoding", "streaming", "scheduling", "parsing", "linting", "formatting",
-    "being", "missing", "existing", "incoming", "outgoing", "pending",
+    "being", "missing", "existing", "incoming", "outgoing", "pending", "blocking",
 }
 
 NOT_PARTICIPLE = {
@@ -158,8 +198,9 @@ def strip_markdown(text: str) -> list[tuple[int, str]]:
         if in_code or line.lstrip().startswith("|") or line.startswith("    "):
             out.append((i, ""))
             continue
-        line = re.sub(r"`[^`]*`", "CODE", line)            # inline code = 1 word
-        line = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", line)  # links
+        line = re.sub(r"(`+).*?\1", "CODE", line)            # inline code = 1 word
+        line = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", line)  # inline links
+        line = re.sub(r"\[([^\]]*)\]\[[^\]]*\]", r"\1", line)  # reference links
         line = re.sub(r"https?://\S+", "URL", line)
         if re.match(r"^\s*(?:[-*+]|\d+[.)])\s+", line):
             out.append((i, ""))                               # each list item = own paragraph
@@ -211,10 +252,41 @@ def is_imperative(sentence: str) -> bool:
     }
 
 
-def check(text: str, strict: bool) -> list[Finding]:
+def non_code_raw_lines(text: str) -> list[tuple[int, str]]:
+    """Return (line_no, raw_line) outside front matter and code blocks, keeping tables and links."""
+    out = []
+    in_code = False
+    in_front = False
+    for i, raw in enumerate(text.splitlines(), 1):
+        line = raw.rstrip()
+        if i == 1 and line.strip() == "---":
+            in_front = True
+            continue
+        if in_front:
+            if line.strip() == "---":
+                in_front = False
+            continue
+        if line.lstrip().startswith(("```", "~~~")):
+            in_code = not in_code
+            continue
+        if in_code or line.startswith("    "):
+            continue
+        out.append((i, line))
+    return out
+
+
+def check(text: str, strict: bool = False, terse: bool = False) -> list[Finding]:
+    if strict and terse:
+        raise ValueError("strict and terse cannot both be True")
     f: list[Finding] = []
     lines = strip_markdown(text)
     raw_by_no = dict(enumerate(text.splitlines(), 1))
+
+    for no, raw_line in non_code_raw_lines(text):
+        raw_no_code = re.sub(r"(`+).*?\1", "CODE", raw_line)
+        for pat, rule, msg in RAW_TELLS:
+            if re.search(pat, raw_no_code, re.I):
+                f.append(Finding(no, rule, msg, raw_line.strip()[:100]))
 
     for start, para in paragraphs(lines):
         sents = sentences(para)
@@ -222,17 +294,23 @@ def check(text: str, strict: bool) -> list[Finding]:
             f.append(Finding(start, "paragraph-length", f"{len(sents)} sentences in one paragraph (max 6)", para[:80]))
         for s in sents:
             n = count_words(s)
-            limit = 20 if is_imperative(s) else 25
-            slack = 0 if strict else 3
-            if n > limit + slack:
+            if terse:
+                limit = 18
+                slack = 0
+                kind = "terse"
+            else:
+                limit = 20 if is_imperative(s) else 25
+                slack = 0 if strict else 3
                 kind = "instruction" if limit == 20 else "description"
+            if n > limit + slack:
                 f.append(Finding(start, "sentence-length", f"{n} words ({kind} max {limit})", s[:100]))
 
     for no, line in lines:
         if not line.strip():
             continue
         low = line.lower()
-        if ";" in line:
+        raw_line = raw_by_no.get(no, "")
+        if ";" in re.sub(r"\btl;drs?\b", "TLDR", line, flags=re.I):
             f.append(Finding(no, "semicolon", "semicolon: write two sentences or a list", line.strip()[:100]))
         if "—" in line or " -- " in line:
             f.append(Finding(no, "dash", "em dash as sentence glue: use a period or colon", line.strip()[:100]))
@@ -257,9 +335,11 @@ def check(text: str, strict: bool) -> list[Finding]:
         for pat, rule, msg in TELLS:
             if re.search(pat, line, re.I):
                 f.append(Finding(no, rule, msg, line.strip()[:100]))
-        if re.search(r"[“”‘’]", raw_by_no.get(no, "")):
+        if re.search(r"[“”‘’]", raw_line):
             f.append(Finding(no, "curly-quotes", "curly quotes: use straight quotes in Markdown and code", line.strip()[:100]))
         swaps = dict(SWAPS)
+        if terse:
+            swaps.update(TERSE_ONLY_SWAPS)
         if strict:
             swaps.update(STRICT_ONLY_SWAPS)
             for word, advice in STRICT_MODAL_ADVICE.items():
@@ -291,7 +371,9 @@ def summary(text: str) -> dict:
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description="Heuristic linter for AI tells and STE-style English (not a compliance checker, not an AI detector).")
     ap.add_argument("files", nargs="+", help="files to check, or - for stdin")
-    ap.add_argument("--strict", action="store_true", help="strict mode: exact limits, more word rules")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--strict", action="store_true", help="strict mode: exact limits, more word rules")
+    mode.add_argument("--terse", action="store_true", help="terse mode: 18-word sentence cap and weak-intensifier checks")
     ap.add_argument("--json", action="store_true", help="output JSON")
     args = ap.parse_args(argv)
 
@@ -303,7 +385,7 @@ def main(argv: list[str]) -> int:
         else:
             with open(path, encoding="utf-8") as fh:
                 text = fh.read()
-        findings = check(text, args.strict)
+        findings = check(text, strict=args.strict, terse=args.terse)
         total += len(findings)
         stats = summary(text)
         if args.json:
