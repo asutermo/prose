@@ -4,7 +4,7 @@ What in this repository is whose work. The short version: prose is a standalone 
 
 ## Based on Dodaios/ste80-humanizer v4 (MIT, https://github.com/Dodaios/ste80-humanizer)
 
-- `references/ai-tells.md` - full entries for AI tells §1 to §26, with local fidelity corrections to the examples. The header points to §27 to §31 in SKILL.md, which this repo added.
+- `references/ai-tells.md` - full entries for AI tells §1 to §26, with local fidelity corrections to the examples. Entries for §27 to §36 were added in this repo (v5.5.0).
 - `references/ste80-rules.md` - full entries for the STE80 structure rules S1 to S15, with local fidelity corrections.
 - `references/word-swaps.md` - the plain-word swap list, with contextual modal guidance.
 - `references/strict-mode.md` - the strict rule set and checklist, with explicit fidelity precedence.
@@ -36,3 +36,11 @@ The Dodaios, blader/humanizer and Humanlayer material is MIT-licensed. Reuse wit
 ## Added in this repository (v5.4.0)
 
 - `SKILL.md` Part 5 and `references/actionable-output.md`: actionable-output rules for a reader with ADHD, adapted from the i-have-adhd skill by Ayoub Ghriss (https://github.com/ayghri/i-have-adhd, MIT). Wording is adapted, not copied.
+
+## Added in this repository (v5.5.0)
+
+- `SKILL.md` Terse mode and Pass 1 Group H (§32 to §36), aligned with Wikipedia's Signs of AI writing (late 2026).
+- `references/ai-tells.md`: expanded §1, §12, §13, §17, and §23; added full entries for §27 to §36.
+- `references/text-at-scale.md`: full Part 2 rationale and citations moved out of `SKILL.md`.
+- `references/pr-and-reviews.md`: PR body visual picker plus PR review, inline comment, tl;dr, and commit message rules.
+- `scripts/ste_check.py`: `--terse` mode, wrapper swaps, and checks for §27 to §36 and 2026 Wikipedia tells.

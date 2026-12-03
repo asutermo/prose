@@ -1,4 +1,14 @@
 # Changelog
+## 5.5.0
+
+- New **Terse** mode for chat replies, tl;drs, PR reviews, inline comments, and status updates: enforces Pass 1 tells, active voice (S6), one term per thing (S11), output budgets, wrapper cuts, and relaxed S4 fragments in bullets and comments. Light mode now also covers synonym cycling (S11).
+- Expanded Part 3 into PR bodies, PR reviews, inline comments, issue replies, tl;drs, and commit messages, with full templates and examples in new `references/pr-and-reviews.md`.
+- Expanded Pass 1 from 31 to 36 AI tells aligned with Wikipedia's Signs of AI writing through late 2026: reversed negative parallelisms (§1), updated AI vocabulary (§12), debate/significance inflation (§13), primary/tertiary source-existence filler (§17), 2026 source-usage disclaimers (§23), plus Group H (§32 canned edit-summary assurances, §33 stating what was not changed, §34 clerk/support comment tone, §35 section wrap-up openers, §36 leaked placeholders and LLM `utm_source` URLs).
+- Filled out `references/ai-tells.md` with full Watch for / Problem / Before / After entries for §27 to §36 so every tell in `SKILL.md` has a complete reference entry.
+- Moved Part 2's full rationale and research citations into `references/text-at-scale.md` and trimmed `SKILL.md` by ~800 words (292 lines) while adding new coverage.
+- Added `--terse` mode, wordy wrapper swaps, and regex checks for the new tells and raw tracking URLs to `scripts/ste_check.py`, with regression tests in `tests/test_checks.py`.
+- Added `references/actionable-output.md`, `references/text-at-scale.md`, and `references/pr-and-reviews.md` to `SYNC_PAIRS` in `scripts/check_prose.py` and added a test so future reference files cannot be omitted.
+
 ## 5.4.0
 
 - New Part 5: actionable output for a reader with ADHD, adapted from the i-have-adhd skill by Ayoub Ghriss (MIT). Ten rules: lead with the next action, number multi-step work, end with one concrete next action, suppress tangents, restate state every turn, specific time estimates, visible wins, matter-of-fact errors, capped visible lists, no preamble or closers. Includes when to break the rules and a pre-send check.

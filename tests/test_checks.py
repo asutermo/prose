@@ -137,5 +137,106 @@ class ModalAdviceTests(unittest.TestCase):
                 self.assertFalse(any(f.rule == "word" and f.message.startswith(f"'{word}'") for f in ste_check.check(text, strict=False)))
 
 
+class SyncPairCoverageTests(unittest.TestCase):
+    def test_all_reference_and_script_files_are_in_sync_pairs(self) -> None:
+        source_root = Path(__file__).resolve().parents[1]
+        expected = set()
+        for folder in ("references", "scripts"):
+            for path in (source_root / folder).iterdir():
+                if not path.is_file():
+                    continue
+                if path.name.startswith(".") or path.name.endswith(".local"):
+                    continue
+                expected.add(f"{folder}/{path.name}")
+        missing = sorted(expected - set(check_prose.SYNC_PAIRS))
+        self.assertEqual(missing, [], f"Missing from SYNC_PAIRS: {missing}")
+        for rel in check_prose.SYNC_PAIRS:
+            self.assertTrue((source_root / rel).exists(), f"SYNC_PAIRS entry missing on disk: {rel}")
+
+
+class NewTellsAndTerseTests(unittest.TestCase):
+    def test_wikipedia_2026_and_comment_tells(self) -> None:
+        cases = [
+            ("Rather than simply replacing the build tool, it wraps CI.", "not-x-but-y"),
+            ("No setup, no config, just speed.", "not-x-but-y"),
+            ("The benchmark should be treated as illustrative rather than definitive.", "source-disclaimer"),
+            ("This run does not by itself establish readiness.", "source-disclaimer"),
+            ("Company records identify the service as a proxy.", "source-filler"),
+            ("Docs identify the service as a proxy.", "source-filler"),
+            ("The change has shaped discussions about latency.", "inflation"),
+            ("The project maintains an active digital presence.", "inflation"),
+            ("You have no tests yet. And that's okay.", "reassurance"),
+            ("Interestingly, the queue stayed empty.", "opener-tic"),
+            ("Results were mixed. Interestingly, adoption went up.", "opener-tic"),
+            ("Moving forward, we will cache the token.", "cliche"),
+            ("It turns out the cache expired early.", "cliche"),
+            ("Refined the section for clarity and flow.", "edit-assurance"),
+            ("Improved readability across the guide.", "edit-assurance"),
+            ("Ensured that the guide adheres to project rules.", "edit-assurance"),
+            ("Fixed the bug while preserving the existing flags.", "unchanged-note"),
+            ("Retained existing formatting and avoided breaking changes.", "unchanged-note"),
+            ("I carefully reviewed your patch. Please point out any specific issues.", "clerk-tone"),
+            ("Apologies for any inconvenience this may have caused.", "clerk-tone"),
+            ("Overall, latency dropped by half.", "section-wrapup"),
+            ("Latency dropped. Overall, the patch helped.", "section-wrapup"),
+            ("Shipped on 2026-XX-XX by [Insert owner].", "placeholder"),
+            ("See the [guide](https://example.com/doc?utm_source=chatgpt.com).", "tracking-url"),
+            ("| [guide](https://example.com/doc?utm_source=chatgpt) |", "tracking-url"),
+            ("[](https://example.com/doc?utm_source=claude_ai)", "tracking-url"),
+        ]
+        for text, expected_rule in cases:
+            with self.subTest(rule=expected_rule, text=text):
+                rules = {f.rule for f in ste_check.check(text)}
+                self.assertIn(expected_rule, rules)
+
+    def test_negative_cases_avoid_false_positives(self) -> None:
+        self.assertNotIn("source-filler", {f.rule for f in ste_check.check("DNS records identify the mail server.")})
+        self.assertNotIn("placeholder", {f.rule for f in ste_check.check("See [Add item][1] and [Your settings][cfg].")})
+        self.assertNotIn("tracking-url", {f.rule for f in ste_check.check("Strip `?utm_source=chatgpt.com` and `` ?utm_source=chatgpt.com `` from links.")})
+        self.assertNotIn("ing-form", {f.rule for f in ste_check.check("Blocking: fix line 42.")})
+
+    def test_actually_is_flagged_in_default_mode(self) -> None:
+        msgs = [f.message for f in ste_check.check("The cache actually holds 10 items.") if f.rule == "word"]
+        self.assertTrue(any("'actually'" in m for m in msgs))
+
+    def test_tldr_does_not_trigger_semicolon_rule(self) -> None:
+        self.assertFalse(any(f.rule == "semicolon" for f in ste_check.check("Open with a short tl;dr and link tl;drs.")))
+        self.assertTrue(any(f.rule == "semicolon" for f in ste_check.check("Keep tl;dr short; split other clauses.")))
+
+    def test_wordy_wrappers_and_terse_mode(self) -> None:
+        wrapper = "The script is able to run in terms of local files."
+        word_msgs = [f.message for f in ste_check.check(wrapper) if f.rule == "word"]
+        self.assertTrue(any("'is able to'" in m for m in word_msgs))
+        self.assertTrue(any("'in terms of'" in m for m in word_msgs))
+
+        long_terse = "The worker reads one message from the queue and writes one record to the primary database table every single minute."
+        self.assertFalse(any(f.rule == "sentence-length" for f in ste_check.check(long_terse, terse=False)))
+        self.assertTrue(any(f.rule == "sentence-length" for f in ste_check.check(long_terse, terse=True)))
+
+        intensifier = "This patch is very fast and really clean."
+        self.assertFalse(any("'very'" in f.message for f in ste_check.check(intensifier, terse=False)))
+        terse_msgs = [f.message for f in ste_check.check(intensifier, terse=True) if f.rule == "word"]
+        self.assertTrue(any("'very'" in m for m in terse_msgs))
+        self.assertTrue(any("'really'" in m for m in terse_msgs))
+
+    def test_strict_and_terse_are_mutually_exclusive(self) -> None:
+        with self.assertRaises(ValueError):
+            ste_check.check("Short line.", strict=True, terse=True)
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as cm:
+            ste_check.main(["--strict", "--terse", "-"])
+        self.assertEqual(cm.exception.code, 2)
+
+    def test_cli_terse_and_json_output(self) -> None:
+        import json
+
+        buf = io.StringIO()
+        with mock.patch("sys.stdin", io.StringIO("This patch is very fast.\n")), contextlib.redirect_stdout(buf):
+            code = ste_check.main(["--terse", "--json", "-"])
+        self.assertEqual(code, 1)
+        payload = json.loads(buf.getvalue())
+        self.assertEqual(payload[0]["file"], "-")
+        self.assertTrue(any("'very'" in item["message"] for item in payload[0]["findings"]))
+
+
 if __name__ == "__main__":
     unittest.main()
