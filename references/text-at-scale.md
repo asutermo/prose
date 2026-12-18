@@ -6,7 +6,7 @@ Use these rules for any set of repeated text items that a person scans. Examples
 
 ## 1. Match how readers parse sentences (NVN)
 
-Readers expect the first noun to be the subject, the next verb to be the action, and the next noun to be the object. Breaking that order forces readers to move their eyes back and re-parse (Frazier and Rayner 1982).
+Readers expect the first noun to be the subject, the next verb to be the action, and the next noun to be the object. Any other order forces readers to move their eyes back and re-parse (Frazier and Rayner 1982).
 
 - Start each item with its subject or its verb. If every item shares the same subject, drop it and start with the verb.
 - Put the first verb in the tense that matches reader expectation: past for completed work, continuous for active work, future for planned work. Example for an active session: "Measuring vLLM performance", not "vLLM performance".
@@ -23,7 +23,7 @@ Readers scan pages in an F shape (Nielsen 2006) and often read only the first tw
 
 Parallel structure reads faster (Frazier et al. 1984 and Sturt, Keller, and Dubey 2010). Synonym drift makes readers wonder if two words name different things (Nielsen's fourth usability heuristic, and ASD-STE100 "one word, one meaning").
 
-- Use the same opening pattern for comparable items while keeping each item's actual state and tense.
+- Use the same opening pattern for comparable items and preserve each item's actual state and tense.
 - Use one word per concept across all items. Never write "issue" in one row and "page" in another for the same thing.
 
 ## 4. Variation only where it means something

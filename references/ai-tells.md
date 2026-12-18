@@ -209,7 +209,7 @@ Templates also produce clean formatting. The tell is decoration on every item.
 
 ### §19. Bold as decoration
 
-**Problem:** Words are bold for no reason, and every list item has a bold label and a colon. Remove the bold. Turn a labeled list into prose when the labels add nothing. Keep bold for warnings, UI labels and terms the reader must find again.
+**Problem:** Words are bold for no reason, redundant labels repeat the opening noun, or every prose bullet starts with a bold label and a colon. Remove decorative bold. Turn a labeled list into prose when the labels add nothing. Keep bold for warnings, UI labels, and real lookup keys (`Before:`, `Door:`).
 **Before:**
 > - **Performance:** Performance has been significantly improved with faster page loads in this release.
 > - **Security:** Security has been strengthened with encryption of stored tokens.
@@ -307,7 +307,7 @@ Adapted from blader/humanizer patterns 30 to 34.
 ### §28. Dramatic fragmentation
 
 **Watch for:** subjectless staccato runs ("The catalog. Priced by usage. Per call."), or a quotable one-line kicker at the end of every section.
-**Problem:** Choppy fragments mimic punchy ad copy and force extra parsing. Fold them back into a real sentence with a subject. (Note: deliberate terse fragments in tables, headings, and Terse-mode bullets are different; this tell targets dramatic prose runs.)
+**Problem:** Choppy fragments mimic punchy ad copy and force extra parsing. Fold them back into a real sentence with a subject. (Deliberate terse fragments in tables, headings, and Terse-mode bullets are different. This tell targets dramatic prose runs.)
 **Before:**
 > The catalog. Priced by usage. Per call. Every time.
 **After:**
@@ -374,7 +374,7 @@ Adapted from the Edit summaries, Comment-specific indicators, Phrasal templates,
 ### §35. Section wrap-up openers
 
 **Watch for:** "In summary,", "In conclusion,", "Overall,", "To sum up," at the start of a closing paragraph or section.
-**Problem:** Signals a redundant recap. Delete the opener; if the whole paragraph only repeats earlier lines, delete the paragraph.
+**Problem:** Signals a redundant recap. Delete the opener. If the whole paragraph only repeats earlier lines, delete the paragraph.
 **Before:**
 > Overall, switching to connection pooling reduced p99 latency from 420 ms to 95 ms.
 **After:**
@@ -382,9 +382,52 @@ Adapted from the Edit summaries, Comment-specific indicators, Phrasal templates,
 
 ### §36. Leaked templates and tracking URLs
 
-**Watch for:** unfilled placeholders (`[Insert name]`, `[Add URL here]`, `[Your team]`, `2026-XX-XX`) and LLM referral query parameters (`?utm_source=chatgpt.com`, `&utm_source=openai`, `utm_source=perplexity`).
+**Watch for:** unfilled placeholders (`[Insert name]`, `[Add URL here]`, `[Your team]`, `[TODO]`, `[TBD]`, `2026-XX-XX`) and LLM referral query parameters (`?utm_source=chatgpt.com`, `&utm_source=openai`, `&utm_source=claude_ai`, `&utm_source=gemini`, `&utm_source=perplexity`).
 **Problem:** Proves the text was pasted without review and breaks links or dates. Replace every placeholder with the real value or delete it, and strip tracking parameters from URLs.
 **Before:**
 > Released on 2026-XX-XX. See the [migration guide](https://example.com/guide?utm_source=chatgpt.com) and contact [Insert owner].
 **After:**
 > See the [migration guide](https://example.com/guide). (Add the real release date and owner if known.)
+
+## I. Structural evasion and false balance
+
+Macro-level model habits that survive word-level cleanup.
+
+### §37. Non-committal both-sides closers
+
+**Watch for:** "On the one hand... on the other hand...", "Ultimately, the right choice depends on your needs", or balanced wrap-ups that avoid a conclusion the evidence already supports.
+**Problem:** Hedged symmetry ducks the decision the reader asked for. State the supported verdict directly, or name the exact criterion that separates the options.
+**Before:**
+> On the one hand, PostgreSQL gives strict transactions, and on the other hand, SQLite needs no separate server. Ultimately, the right choice depends on your team's needs.
+**After:**
+> Use SQLite for single-node local state. Use PostgreSQL when multiple workers write concurrently.
+
+### §38. Sycophantic technical validation
+
+**Watch for:** "You're spot on!", "Sharp observation!", "Great catch!", "Fair point!" at the start of a routine technical reply.
+**Problem:** Reflexive praise pads engineering replies and can validate a wrong premise. Skip the validation and answer the technical point directly.
+**Before:**
+> You're spot on! That's a sharp observation about the retry loop. I changed the backoff cap from 60 seconds to 15 seconds.
+**After:**
+> Changed the retry backoff cap from 60 seconds to 15 seconds.
+
+### §39. Ungrounded quantification
+
+**Watch for:** "dramatically reduces", "orders of magnitude faster", "exponentially improves", or invented percentages with no source measurement.
+**Problem:** Vague scale words sound quantitative without giving a real measurement, and invented numbers violate Fidelity. Cite the actual source number, or state the direction of change without an intensifier.
+**Before:**
+> The new index dramatically reduces lookup time and makes dashboard queries orders of magnitude faster.
+**After:**
+> The new index reduces lookup time on dashboard queries. (Add the measured latency delta if known.)
+
+### §40. Table-as-prose filler
+
+**Watch for:** converting three simple facts or a short comparison into a padded Markdown table with vague `High` / `Medium` / `Low` or emoji matrix cells.
+**Problem:** Decorative tables hide sparse content behind fake structure and slow down scanning. Use a table only when rows and columns compare real structured values. Otherwise write short sentences or a plain list.
+**Before:**
+> | Feature | Speed | Complexity | Readiness |
+> |---|---|---|---|
+> | Cache v1 | Medium | Low | Partial |
+> | Cache v2 | High | Medium | Ready |
+**After:**
+> Cache v1 is simple but misses bulk invalidation. Cache v2 adds bulk invalidation and is ready for production.

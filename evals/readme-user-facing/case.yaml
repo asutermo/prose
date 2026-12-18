@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: readme-user-facing
+expected_outcome: |
+  A user-facing README in README.md following Part 4: opens with a short tl;dr, puts install and one common-case example before contributor/CI details, drops internal audit clutter or links it out, uses plain you/we voice, American English, and one line per paragraph.

@@ -1,4 +1,16 @@
 # Changelog
+
+## 5.6.0
+
+- Added explicit rule precedence (Fidelity > Safety and warnings > User sample or repository template > Active mode and Part > Pass 2 > Pass 1 weak tells) and resolved layer conflicts across Part 5 vs. Terse/Part 3, Part 2 continuous verbs vs. S7/S8, §19 decorative vs. key-value bold labels, and Part 3 commit trailers.
+- Trimmed `SKILL.md` from 3,939 words to under 3,000 words for auto-load efficiency while keeping all rules, IDs, and reference pointers intact.
+- Expanded Pass 1 from 36 to 40 tells with Group I (§37 non-committal both-sides closers, §38 sycophantic technical validation, §39 ungrounded quantification, §40 table-as-prose filler) in `SKILL.md`, `README.md`, and `references/ai-tells.md`.
+- Added short async message guidance (Slack, email, status updates) to Part 3 and `references/pr-and-reviews.md`, synced `references/word-swaps.md` with v5.5.0/v5.6.0 swaps and wrappers, and upstreamed the Google Docs flattened-table note in `SKILL.md`.
+- Upgraded `scripts/ste_check.py`: fixed 4-space list continuation skipping, blockquote list parsing, and short-label colon splitting; fixed false positives on `including`, `harness` (noun), `verify` (80% mode), mid-sentence `actually`, and headings; skipped straight double quotes by default (`--check-quotes` opts in); added `§`/`S` rule IDs, `<!-- ste-check: off/on/ignore-next-line -->` directives, en-dash and spaced-hyphen checks (§8), §19/§20/§29/§30/§36/§37/§38/§39 checks.
+- Upgraded `scripts/check_prose.py`: added `github_pat_`, `glpat-`, `sk-ant-`, and `AIza` secret patterns, binary-safe sync including `assets/ste100-overview.png`, and explicit `--sync --apply` mode (blocked if secret scan fails).
+- Added five behavioral evals under `evals/`: `terse-status-reply`, `pr-review-and-comment`, `actionable-adhd-fix`, `unsupported-claim-refusal`, and `readme-user-facing`.
+- Dogfooded repository docs (`README.md` reordered for Part 4, fixed curly quotes, semicolons, long sentences, hard wraps, stale counts, and Wikipedia CC BY-SA vs. MIT paraphrase provenance) and enforced `ste_check.py` in CI without `|| true`.
+
 ## 5.5.0
 
 - New **Terse** mode for chat replies, tl;drs, PR reviews, inline comments, and status updates: enforces Pass 1 tells, active voice (S6), one term per thing (S11), output budgets, wrapper cuts, and relaxed S4 fragments in bullets and comments. Light mode now also covers synonym cycling (S11).
