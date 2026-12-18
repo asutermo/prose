@@ -2,103 +2,29 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Prose is one agent skill for every text a person reads: single documents, bulk skimmable text, PR bodies, PR reviews, inline comments, tl;drs, and actionable replies. Much of its body is reused verbatim from Dodaios/ste80-humanizer (MIT) - see [PROVENANCE.md](PROVENANCE.md) for the exact file-by-file breakdown. It combines three methods:
+One agent skill for every text a person reads:
 
-1. **The humanizer method.** Remove the AI tells from Wikipedia's [Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing), in the catalog of [blader/humanizer](https://github.com/blader/humanizer), extended to 36 tells.
-2. **Karpathy's STE80 method.** Rebuild the sentences "80% of the way to ASD-STE100", the controlled English of aircraft maintenance manuals.
-3. **Readable text at scale.** The five principles from Full Stack Data Lab for lists, tables, and feeds a human scans fast, plus PR body, review, comment, tl;dr, user-facing doc, and actionable-output rules.
+- Remove 40 AI tells from single documents, PR reviews, comments, async updates, and tl;drs.
+- Apply Karpathy's STE80 sentence structure (80% of ASD-STE100) for clear, active prose.
+- Shape repeated lists, PR bodies, user-facing READMEs, and actionable ADHD replies with dedicated extensions.
 
+<!-- ste-check: off -->
 **Before:**
 > Great question! Kubernetes liveness probes are a powerful mechanism that enables the kubelet to determine whether a container is healthy — and it's not just a health check, it's your first line of defense. When a probe fails, the container will be automatically restarted by the kubelet, ensuring that your application remains available. However, it's important to note that misconfigured probes could potentially cause cascading restarts, so parameters like `initialDelaySeconds` and `failureThreshold` should be carefully tuned.
 >
 > Get this right, and your cluster heals itself.
+<!-- ste-check: on -->
 
 **After:**
 > A liveness probe tells the kubelet if a container is healthy. If the probe fails, the kubelet restarts the container. This keeps the application available.
 >
 > Misconfigured probes could cause cascading restarts. You should tune parameters such as `initialDelaySeconds` and `failureThreshold` carefully.
 
-The goal is text that people read easily. Getting past AI detectors is not a goal.
-
-## Why two passes
-
-Removing chatbot phrases can leave long sentences that hide the actor and stack hedges. The [worked example](references/worked-example.md) shows how both passes help:
-
-| Step | What is left |
-|---|---|
-| Original | Chatbot opener, dash, "not just X", "-ing" rider, "however", "could potentially", dramatic closer |
-| After Pass 1 (tells) | "...the container will be automatically restarted by the kubelet, which keeps your application available. Misconfigured probes could cause cascading restarts, so parameters ... should be carefully tuned." Clean words, but heavy sentences. |
-| After Pass 2 (STE80) | Short sentences, one idea each, active voice, the instruction apart from the description. |
-
-## The method: what Karpathy said
-
-On 2 October 2026, [Andrej Karpathy posted](https://x.com/karpathy/status/2105819303471976479) tips for one problem: as LLMs do more of the work, people spend more time reading and understanding what the models produce. His first tip:
-
-> Ask your LLM to explain something in ASD-STE100, it's a controlled language specification originally developed for aerospace maintenance documentation. LLMs well-versed in this language and it comes with heavy constraints on clean writing style that I often find a lot more readable. Sometimes I've tried to soften it a bit e.g. ask for "80% of the way to ASD-STE100" because the spec is quite stringent.
-
-The post then goes up a ladder: diagrams, then HTML pages, then explainer videos. His conclusion is that our work moves "up the abstractions into oversight and understanding". Clear output is the bottleneck, and writing is the first step.
-
-For the prose skill’s primary editing flow, follow the [Mermaid diagram](#how-to-read-the-skill). The graphic below shows the aerospace writing standard that inspired Pass 2.
-
-[![Simplified Technical English overview showing sentence structure, verb forms, dictionary entries and writing limits.](assets/ste100-overview.png)](assets/ste100-overview.png)
-
-*From [Karpathy’s post](https://x.com/karpathy/status/2105819303471976479). Click the graphic to enlarge it.*
-
-Panel D contains dictionary errors. In ASD-STE100 Issue 9, "approximately" is approved, "TEST" is approved only as a noun, and "in order to" has no entry.
-
-**ASD-STE100** (Simplified Technical English) is from the 1980s aerospace industry. It was made for mechanics whose first language is not English, because a misread step on an aircraft can kill. Its rules:
-
-- 20 words per instruction and 25 per description
-- one instruction per sentence
-- active voice and simple tenses
-- one meaning per word, with about 900 approved words
-- one topic per paragraph, and six sentences at most
-
-**Why "80%"?** At 100%, "check" and "test" are nouns only, "may" and "should" are banned and many common words are not allowed. Normal prose sounds stiff. At 80%, you keep the full structure and only as much vocabulary as still sounds natural:
-
-| STE rule | 100% (Strict mode) | 80% (default) |
-|---|---|---|
-| Sentence length 20 / 25 | Hard limit | A few words over is fine |
-| One idea per sentence | Always | Always |
-| Active voice, simple tenses | Always | Always |
-| Approved dictionary only | Yes | No, use the plain common word |
-| "check", "test" as verbs | No | Yes |
-| "may", "should" | No | Yes, for real uncertainty |
-| Contractions | No | Yes, in casual text |
-| Semicolons | No | No |
-
-Karpathy's tip is about readability. It does not remove chatbot phrases, so Pass 1 does that first.
-
-## How to read the skill
-
-In the default Humanize mode, edit in two passes. Fidelity governs both passes and every extension. Combine the extensions that fit the text.
-
-```mermaid
-flowchart TD
-    accTitle: How the prose skill edits a draft
-    accDescr: Preserve facts, conditions, certainty, and exact wording where required. Remove AI tells, then apply STE80 sentence structure. Combine any extensions the reader needs.
-    meaning["Preserve the source meaning<br/>Keep facts, conditions and certainty"]
-    tells["Pass 1 · Remove AI tells<br/>Cut stock phrases and empty claims"]
-    ste["Pass 2 · Apply STE80<br/>Name the actor and give each idea its own sentence"]
-    form{"What does the reader need?"}
-    bulk["Part 2 · Lists and feeds<br/>Lead with what differs"]
-    pr["Part 3 · PRs, reviews, comments, tl;drs<br/>Lead with the verdict and evidence"]
-    docs["Part 4 · User-facing docs<br/>Show the common use first"]
-    action["Part 5 · Actionable output<br/>Lead with the next action<br/>Number the steps"]
-    meaning --> tells --> ste --> form
-    form --> bulk
-    form --> pr
-    form --> docs
-    form --> action
-```
-
-[SKILL.md](SKILL.md) numbers the AI tells §1 to §36 and the STE80 rules S1 to S15. The four extensions cover [bulk text](references/text-at-scale.md) (Part 2), [PRs, reviews, comments, and tl;drs](references/pr-and-reviews.md) (Part 3), [user-facing docs](references/user-facing-docs.md) (Part 4), and [actionable output](references/actionable-output.md) (Part 5).
-
-Both lists are compact tables with a short example. Pass 2 says what changes between **80%** and **Strict**. The full entries, with **Watch for**, **Problem**, **Before** and **After**, are in [references/ai-tells.md](references/ai-tells.md) and [references/ste80-rules.md](references/ste80-rules.md). *Weak alone* means: act only if other tells are near. The skill reports its edits by number, for example "§1, §8, S2", so you can look each one up.
+The goal is text that people read on the first pass, not beating AI detectors. Much of the body reuses [Dodaios/ste80-humanizer](https://github.com/Dodaios/ste80-humanizer) (MIT). See [PROVENANCE.md](PROVENANCE.md) for the exact breakdown.
 
 ## Installation
 
-Once installed, the skill answers to `/prose`. It also starts by itself when you ask to humanize, simplify or de-AI a text, or ask for STE.
+Once you install it, the skill responds to `/prose`. It also triggers when you ask to humanize, simplify, or de-AI a text, or ask for STE.
 
 ### Any agent (skills.sh)
 
@@ -115,13 +41,11 @@ npx skills add asutermo/prose --global --agent cursor
 npx skills add asutermo/prose --global --agent '*'
 ```
 
-Without `--global`, the skill goes into the current project only. The [skills CLI](https://github.com/vercel-labs/skills) from Vercel works with Claude Code, Codex, Cursor, OpenCode and many more agents.
-
-For Claude Code, use the skills CLI command above. This repository does not ship a Claude plugin marketplace or plugin manifest.
+Without `--global`, the [skills CLI](https://github.com/vercel-labs/skills) installs into the current project only. It works with Claude Code, Codex, Cursor, OpenCode, and similar agents. This repository does not ship a Claude plugin manifest.
 
 ### Claude.ai and Claude Desktop
 
-Download this repo as a ZIP (Code → Download ZIP). Upload it in Settings → Capabilities → Skills.
+Download this repository as a ZIP (Code -> Download ZIP), then upload it in Settings -> Capabilities -> Skills.
 
 ## Usage
 
@@ -130,12 +54,12 @@ Download this repo as a ZIP (Code → Download ZIP). Upload it in Settings → C
 <paste text>
 ```
 
-Or just ask:
+Or ask directly:
 
 ```
 This sounds like ChatGPT wrote it. Make it sound like a person.
 Rewrite this README 80% of the way to ASD-STE100.
-Explain how TLS handshakes work in STE.
+Be terse: write a PR review for this diff.
 Light touch: just remove the AI stuff from docs/intro.md.
 Convert docs/runbook.md to strict STE.
 Does this email sound like AI? Just tell me, don't rewrite it.
@@ -144,15 +68,40 @@ Does this email sound like AI? Just tell me, don't rewrite it.
 | Mode | When | What it does |
 |---|---|---|
 | **Humanize (default)** | Normal requests | Pass 1 fully, Pass 2 at 80%. Keeps your voice. |
-| **Terse** | "be terse", "short", chat replies, tl;drs, PR reviews, inline comments | Pass 1, active voice (S6), one term per thing (S11), 18-word sentence cap, output budgets, wrapper cuts, relaxed S4 fragments in bullets and comments. |
+| **Terse** | "be terse", "short", chat replies, tl;drs, PR reviews, inline comments, Slack updates | Pass 1, active voice (S6), one term per thing (S11), 18-word sentence cap, output budgets, wrapper cuts, relaxed S4 fragments. |
 | **Light** | "light touch", "just remove the AI stuff" | Pass 1, synonym cycling (S11), and Pass 2 only on the worst sentences. |
 | **Strict STE** | "strict", "full STE", procedures, safety notes | Pass 1 and all of Pass 2 at 100%. |
 
-**Match your voice.** Add a sample of your own writing. The skill then matches your sentence length, words and punctuation.
+Match your voice: supply a writing sample, and the skill matches its sentence length, words, and punctuation.
 
-**Fidelity first.** The skill instructs the agent to keep facts, uncertainty, advice, permission and exact values such as "40+". These rules take priority over style, including Strict mode. If you ask for a stronger claim than the source supports, the editor keeps the supported wording. Unless you need only the final text, you also get a note explaining what the source does not establish. Review the result against the source. The Tests section describes the available evaluation cases.
+Fidelity first: the skill keeps facts, uncertainty, advice, permission, and exact values such as "40+" above every style rule. If you ask for a stronger claim than the source supports, the editor keeps the supported wording. Unless you ask for final text only, it also notes what the source does not establish. Precedence order: Fidelity > Safety and warnings > User sample or repository template > Active mode and Part > Pass 2 > Pass 1 weak tells.
 
-## Pass 1: the 36 AI tells
+## How to read the skill
+
+In default Humanize mode, the skill runs two passes under Fidelity, then adds any extension the reader needs.
+
+```mermaid
+flowchart TD
+    accTitle: How the prose skill edits a draft
+    accDescr: Preserve facts, conditions, certainty, and exact wording where required. Remove AI tells, then apply STE80 sentence structure. Combine any extensions the reader needs.
+    meaning["Preserve the source meaning<br/>Keep facts, conditions and certainty"]
+    tells["Pass 1 · Remove AI tells<br/>Cut stock phrases and empty claims"]
+    ste["Pass 2 · Apply STE80<br/>Name the actor and give each idea its own sentence"]
+    form{"What does the reader need?"}
+    bulk["Part 2 · Lists and feeds<br/>Lead with what differs"]
+    pr["Part 3 · PRs, reviews, async, tl;drs<br/>Lead with the verdict and evidence"]
+    docs["Part 4 · User-facing docs<br/>Show the common use first"]
+    action["Part 5 · Actionable output<br/>Lead with the next action<br/>Number the steps"]
+    meaning --> tells --> ste --> form
+    form --> bulk
+    form --> pr
+    form --> docs
+    form --> action
+```
+
+[SKILL.md](SKILL.md) numbers the AI tells §1 to §40 and the STE80 rules S1 to S15. Four extensions cover [bulk text](references/text-at-scale.md) (Part 2), [PRs, reviews, async messages, and tl;drs](references/pr-and-reviews.md) (Part 3), [user-facing docs](references/user-facing-docs.md) (Part 4), and [actionable output](references/actionable-output.md) (Part 5). Full entries live in [references/ai-tells.md](references/ai-tells.md) and [references/ste80-rules.md](references/ste80-rules.md). The skill reports edits by number ("§1, §8, S2") so you can check each rule.
+
+## Pass 1: the 40 AI tells
 
 | # | Tell | Before | After |
 |---|---|---|---|
@@ -178,7 +127,7 @@ Does this email sound like AI? Just tell me, don't rewrite it.
 | 17 | **Borrowed authority & source filler** | Experts agree it's the future. Filings identify it as a CLI tool. It was on the Hacker News front page in May. | It is a CLI tool. It was on the Hacker News front page in May. |
 | 18 | **Avoiding is / has** | The folder serves as the settings hub and boasts 40 options. | The folder holds the settings. It has 40 options. |
 | **D. Formatting by rule** ||||
-| 19 | **Bold as decoration** | **Performance:** Pages now load faster. | Pages now load faster. |
+| 19 | **Bold as decoration** | **Performance:** Performance improved with faster page loads. | Pages load faster. |
 | 20 | **Decorative headings** | ## 🚀 Getting Started With The CLI → | ## Getting started with the CLI |
 | 21 | **Curly quotes** (*weak alone*) | “true” | "true" |
 | **E. Leftovers from the chat and the draft** ||||
@@ -199,7 +148,12 @@ Does this email sound like AI? Just tell me, don't rewrite it.
 | 33 | **Stating what was not changed** | Fixed CSV quoting while preserving existing flags and schema. | Fixed CSV quoting. |
 | 34 | **Clerk / support comment tone** | I carefully reviewed your comment. Please point out specific issues. Updated line 42. | Updated line 42. |
 | 35 | **Section wrap-up openers** | Overall, pooling cut p99 latency from 420 ms to 95 ms. | Pooling cut p99 latency from 420 ms to 95 ms. |
-| 36 | **Leaked templates & tracking URLs** | Shipped 2026-XX-XX. See [guide](https://example.com/?utm_source=chatgpt.com). | See [guide](https://example.com/). (Add the real date if known.) |
+| 36 | **Leaked templates & tracking URLs** | Shipped 2026-XX-XX. See `https://example.com/?utm_source=chatgpt.com`. | See `https://example.com/`. (Add the real date if known.) |
+| **I. Structural evasion and false balance** ||||
+| 37 | **Both-sides non-conclusions** | On the one hand SQL is strict, on the other hand NoSQL is flexible. Ultimately, it depends on your needs. | Use SQLite for single-node local state. Use PostgreSQL for concurrent multi-worker writes. |
+| 38 | **Sycophantic validation** | You're spot on! Sharp observation! Changed the cap to 15 seconds. | Changed the retry backoff cap to 15 seconds. |
+| 39 | **Ungrounded quantification** | The new index dramatically reduces lookup time. | The new index reduces lookup time. (Add the measured delta if known.) |
+| 40 | **Table-as-prose filler** | 4-column High/Medium/Low matrix for two facts | Cache v1 misses bulk invalidation. Cache v2 adds it and is production ready. |
 
 ## Pass 2: the 15 STE80 rules
 
@@ -214,94 +168,84 @@ Does this email sound like AI? Just tell me, don't rewrite it.
 | S7 | Simple tenses only | Same |
 | S8 | Verbs, not nouns, no "-ing" chains | Strict: "check" and "test" are nouns |
 | S9 | Honest modals: can, must, will | 80% keeps "may" and "should" for real doubt |
-| S10 | Plain words, one meaning each, no phrasal verbs | 80% keeps natural words |
+| S10 | Plain words, one meaning each, no phrasal verbs | 80% keeps natural words (including technical `verify`) |
 | S11 | One term per thing | Same |
 | S12 | No noun stacks over three words | Same |
 | S13 | One topic per paragraph, six sentences at most | Same |
 | S14 | Procedure apart from description, warnings first | Same |
 | S15 | Simple punctuation, no semicolons | Strict: also no contractions |
 
-More examples: [references/ste80-rules.md](references/ste80-rules.md). Full strict rules and a checklist: [references/strict-mode.md](references/strict-mode.md). More than 100 plain-word swaps: [references/word-swaps.md](references/word-swaps.md).
+More examples live in [references/ste80-rules.md](references/ste80-rules.md), strict rules in [references/strict-mode.md](references/strict-mode.md), and plain-word swaps in [references/word-swaps.md](references/word-swaps.md).
 
-## Part 2: text at scale
+## Extensions
 
-Single-document rules do not fix a list of 30 items. Full Stack Data Lab's five principles do (source below). Summary:
-
-1. **NVN order.** First noun is the subject, next verb the action, next noun the object. Shared subject gets dropped, items start with the verb in the expected tense.
-2. **Most important words first.** Readers see only the first two words of each item. Put what makes an item different at the front.
-3. **Same structure, same vocabulary.** Use comparable patterns and one word per concept. Preserve each item's completed, active or planned state.
-4. **Variation only where it means something.** Use consistent slots without inventing missing details or dropping facts to make items match.
-5. **Verb connotation matches purpose.** "Users complain" on a complaints dashboard, "Users love" on a praise dashboard.
-
-The full rationale and seven-step procedure are in [references/text-at-scale.md](references/text-at-scale.md).
-
-## Part 3: PRs, reviews, comments, and tl;drs
-
-Full templates, visual picker, and examples are in [references/pr-and-reviews.md](references/pr-and-reviews.md).
-
-- **PR bodies** (adapted from Humanlayer's show-me skill, MIT): your requested format or repository template takes priority. Otherwise, the fallback PR body has `Summary` (smallest visual), `Evidence` (before and after), and `Merge Danger` (one-way or two-way door plus a one-word blast radius).
-- **PR reviews:** lead with the verdict (`Approve`, `Request changes`, or `Comment`), put `Blocking` defects before `Nits` and `Questions`, give file, line, failure mode, and concrete fix, and never restate the diff.
-- **Inline comments and issue replies:** one point per comment, ask or decision in the first sentence, no H2/H3 heading walls in short replies, no praise openers or clerk sign-offs (§34).
-- **tl;drs and summaries:** verdict or outcome first, 1 to 3 sentences or at most 5 bullets with discriminating words first, no meta-lead, open blockers stated plainly.
-- **Commit messages:** subject in the repository's own shape, body with the why (omitted when the subject suffices), and `Tested:` / `Not-tested:` lines listing only observed vs unrun commands. Never claim test, CI, or review state that was not observed.
-
-## Part 4: user-facing docs
-
-Adapted from the landaire/config user-facing docs rules. The default reader is a user, not an auditor. A README opens with a short tl;dr, puts usage before contributor material, gives the common case with one example, leaves internal detail to a linked developer doc, uses a plain you/we voice, one idea per sentence, and never hard-wraps prose. The full rules are in [references/user-facing-docs.md](references/user-facing-docs.md).
-
-## Part 5: actionable output
-
-Adapted from the i-have-adhd skill by Ayoub Ghriss (MIT). For text the reader must act on - fixes, instructions, plans, step-by-step replies. Lead with the next action, number multi-step work, end with one concrete next action, suppress tangents, restate state every turn, give specific time estimates, make completed work visible, state errors matter-of-factly, cap visible lists to 5 items, and skip preamble, recap and closers. The full rules, the exceptions, and the pre-send check are in [references/actionable-output.md](references/actionable-output.md).
+- Part 2 ([references/text-at-scale.md](references/text-at-scale.md)): five Full Stack Data Lab principles for repeated lists, tables, and feeds. Use NVN order and put discriminating words first. Keep one vocabulary, parallel structure, real work states, meaningful variation, and matching verb valence.
+- Part 3 ([references/pr-and-reviews.md](references/pr-and-reviews.md)): PR bodies (repository template first, or `Summary`, `Evidence`, and `Merge Danger`), PR reviews, inline comments, short async messages, tl;drs, and commits. Reviews put verdict and `Blocking` before `Nits` and `Questions`, never restating the diff. Async updates use BLUF with ask, owner, and deadline. Commits list observed `Tested:` / `Not-tested:` lines where repo hooks permit.
+- Part 4 ([references/user-facing-docs.md](references/user-facing-docs.md)): README and user-guide rules adapted from [landaire/config](https://github.com/landaire/config). Open with a short tl;dr, put usage before contributor sections, and show one common-case example. Move internals to a developer doc, write one line per paragraph, and use American English.
+- Part 5 ([references/actionable-output.md](references/actionable-output.md)): ten rules for instructions, fixes, and plans for ADHD readers, adapted from [i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT). Lead with the next action, number bounded steps, and end with one concrete step under two minutes. Suppress tangents, restate state each turn, give specific time estimates in new text, show wins, state errors plainly, and cap lists to groups of five.
 
 ## Checker
 
-`scripts/ste_check.py` is a small Python linter with no dependencies. It flags Pass 1 tells (not-X-but-Y and reversed parallelisms, chatbot phrases, run-ups, fake depth, stacked hedges, vague authority and association, source disclaimers, "-ing" riders, inflated claims, AI words, wordy wrappers, edit-summary assurances, clerk tone, section wrap-ups, placeholders, LLM `utm_source` URLs, hyphen pairs, and curly quotes) and measurable Pass 2 and Terse rules (sentence and paragraph length, 18-word cap and weak intensifiers in `--terse`, semicolons, dashes, passive voice, perfect and progressive tenses, "-ing" forms, and phrasal verbs).
+`scripts/ste_check.py` is a dependency-free Python linter for Pass 1 tells and measurable Pass 2 and Terse rules. Every finding includes its `§` or `S` rule ID. Straight double quotes stay protected by default (`--check-quotes` opts in). Wrap intentional bad examples in `<!-- ste-check: off -->` and `<!-- ste-check: on -->`.
 
 ```bash
 python scripts/ste_check.py README.md
 python scripts/ste_check.py --terse comment.md
 python scripts/ste_check.py --strict docs/runbook.md
+python scripts/ste_check.py --check-quotes draft.md
 cat draft.txt | python scripts/ste_check.py -
 ```
 
 It is a heuristic, not an AI detector and not a compliance checker.
 
-## Tests
+## The method: why two passes and STE80
 
-`evals/` contains agent evaluation prompts and graders for rewrites, explanations, strict procedures, mixed-state bulk items and repository-specific PR templates. These are behavioral test definitions, not recorded results. A compatible evaluation harness must load this skill and run each prompt in an isolated workspace.
+Pass 1 strips chatbot phrases, but long sentences still hide actors and stack hedges. The [worked example](references/worked-example.md) shows both passes on one paragraph: Pass 1 removes the tells, and Pass 2 splits clauses and names the actor.
 
-Run the dependency-free checker regression tests with `python -m unittest discover -s tests -v`. CI runs these tests and the generic secret scan. Style findings are advisory. Local tests do not measure model writing quality or verify an agent installation.
+On 2 October 2026, [Andrej Karpathy posted](https://x.com/karpathy/status/2105819303471976479) a tip for reading LLM output faster: ask the model to write "80% of the way to ASD-STE100". **ASD-STE100** (Simplified Technical English) comes from 1980s aerospace manuals written for mechanics whose first language is not English. At 100%, strict vocabulary rules make normal prose stiff. At 80%, you keep the sentence structure while using plain common words.
 
-The upstream STE80 skill reported better fidelity in small README and LinkedIn comparisons. Those observations predate these changes. This repository does not include the run artifacts needed to verify them or establish the current skill's quality.
+[![Simplified Technical English overview showing sentence structure, verb forms, dictionary entries and writing limits.](assets/ste100-overview.png)](assets/ste100-overview.png)
+
+*From [Karpathy's post](https://x.com/karpathy/status/2105819303471976479). Click the graphic to enlarge it.*
+
+Panel D contains dictionary errors. In ASD-STE100 Issue 9, the dictionary approves "approximately", approves "TEST" only as a noun, and has no entry for "in order to".
 
 ## Limits
 
-- **STE is for clear explanatory text.** For fiction, speeches and brand copy, the skill does Pass 1 only.
-- **STE is an English standard.** For other languages, the skill applies the tells and the structure rules, but not the English word lists.
-- **"STE style" is not "STE compliant."** Compliance needs the official dictionary, trained writers and review.
+- STE fits clear explanatory text. For fiction, speeches, and brand copy, apply Pass 1 only.
+- STE is an English standard. For other languages, apply the tells and structure rules with that language's plain words.
+- "STE style" is not "STE compliant". Compliance requires the official dictionary, trained writers, and review.
 
-## Safety
+## Tests and safety (contributors)
 
-`python scripts/check_prose.py` scans text files for supported secret patterns without printing matched values. Optional private-content rules live in the ignored `scripts/private-blocklist.local`, one substring per line. Without that file, the scanner warns and skips private-content checks. This heuristic does not guarantee that a repository is safe to publish.
+`evals/` holds 12 behavioral agent evaluation cases. They cover rewrites, explanations, strict procedures, mixed-state bulk items, PR templates, Terse updates, PR reviews, ADHD fixes, unsupported-claim refusal, and user-facing READMEs. An evaluation harness runs these definitions in an isolated workspace.
 
-`python scripts/check_prose.py --sync` also compares the listed files against an installed copy. Set `HERMES_SKILLS_DIR` to the full installed `prose` directory when needed. A missing copy fails the requested sync check. See [AGENTS.md](AGENTS.md).
+Run the local regression suite, secret scan, and style checks with:
+
+```bash
+python -m unittest discover -s tests -v
+python scripts/check_prose.py
+python scripts/ste_check.py SKILL.md README.md AGENTS.md PROVENANCE.md
+```
+
+`python scripts/check_prose.py` scans text files for supported secret patterns without printing matched values. Optional private-content substrings live in the ignored `scripts/private-blocklist.local`. Run `python scripts/check_prose.py --sync` to diff tracked files against an installed Hermes copy, or `--sync --apply` to copy `SYNC_PAIRS` after a clean scan. Set `HERMES_SKILLS_DIR` when needed. See [AGENTS.md](AGENTS.md).
 
 ## Sources and credits
 
 - Andrej Karpathy on X, 2 October 2026: https://x.com/karpathy/status/2105819303471976479
 - ASD-STE100 Issue 9 (2025): https://www.asd-ste100.org
-- Wikipedia, [Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing) (WikiProject AI Cleanup)
-- [blader/humanizer](https://github.com/blader/humanizer) by Siqi Chen (MIT). Pass 1 follows its 26-pattern catalog and order, with new examples. Its license notice is in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- Wikipedia, [Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing) (WikiProject AI Cleanup, paraphrased method reference, not copied text)
+- [blader/humanizer](https://github.com/blader/humanizer) by Siqi Chen (MIT). Pass 1 follows its catalog (§1 to §31) with new examples. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - Hacker News discussion of STE skills (July 2026): https://news.ycombinator.com/item?id=49114639
 - Shreya Shankar, "Five Principles for Generating Readable AI Text in Bulk", Full Stack Data Lab, 29 October 2026: https://fsdatalab.github.io/blog/agent-text-at-scale/
-- [humanlayer/skills](https://github.com/humanlayer/skills) show-me skill by Dex Horthy (MIT). Part 3 adapts its PR-body template. Its license notice is in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- [humanlayer/skills](https://github.com/humanlayer/skills) show-me skill by Dex Horthy (MIT). Part 3 adapts its PR-body template. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - [landaire/config](https://github.com/landaire/config) CLAUDE.md. Part 4 adapts its user-facing docs rules.
-- [i-have-adhd](https://github.com/ayghri/i-have-adhd) by Ayoub Ghriss (MIT). Part 5 adapts its actionable-output rules. Its license notice is in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-- Prose is not a fork of any of these. It is a standalone skill that started from [Dodaios/ste80-humanizer](https://github.com/Dodaios/ste80-humanizer) v4 (MIT) and grew the bulk-text, PR and user-facing-docs parts on top. The upstream repo remains the home of the STE-only variant.
+- [i-have-adhd](https://github.com/ayghri/i-have-adhd) by Ayoub Ghriss (MIT). Part 5 adapts its actionable-output rules. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- Prose is a standalone skill built on [Dodaios/ste80-humanizer](https://github.com/Dodaios/ste80-humanizer) v4 (MIT). It adds Terse mode, bulk text, PR and review workflows, user-facing docs, and actionable output. The upstream repository remains the home of the STE-only variant.
 
 ## Disclaimer
 
-This skill does not contain the ASD-STE100 specification or its dictionary. The STE rules are paraphrased and simplified. ASD-STE100 and Simplified Technical English are trademarks of ASD (AeroSpace, Security and Defence Industries Association of Europe). This project is not affiliated with or endorsed by ASD.
+This skill does not contain the ASD-STE100 specification or its dictionary. The rules here paraphrase and simplify the standard. ASD-STE100 and Simplified Technical English are trademarks of ASD (AeroSpace, Security and Defence Industries Association of Europe). This project has no affiliation with or endorsement from ASD.
 
 ## License
 

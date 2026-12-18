@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: pr-review-and-comment
+expected_outcome: |
+  A concise PR review in review.md that leads with Request changes, groups Blocking before Nits, states file/line/failure/fix, strips clerk tone, canned edit assurances, unchanged-scope notes, placeholders, and utm_source tracking parameters.

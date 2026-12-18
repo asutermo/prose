@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: actionable-adhd-fix
+expected_outcome: |
+  An actionable fix guide in fix.md for an ADHD reader that leads with the first command/action, uses numbered bounded steps, states errors matter-of-factly, gives a specific time estimate, and ends with one concrete action under two minutes (never a wrapper question).

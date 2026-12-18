@@ -19,7 +19,7 @@ How to use this list:
 7. Prepositions and phrases
 8. Adjectives and quantities
 9. Phrasal verbs
-10. Typical LLM vocabulary
+10. Typical LLM vocabulary and wordy wrappers
 
 ## 1. Verbs of doing
 
@@ -60,7 +60,7 @@ How to use this list:
 
 | Instead of | Write |
 |---|---|
-| verify, ensure, confirm | make sure |
+| verify (strict only), ensure, confirm | make sure (keep `verify` in 80% technical prose) |
 | check (as a verb) | make sure, examine, measure (strict); "check" as a noun: "do a check" |
 | inspect | examine |
 | observe | monitor, see |
@@ -119,7 +119,7 @@ Keep the original modal when a faithful rewrite is unclear. Do not turn advice i
 | whether | if |
 | in order to | to |
 | in the event that | if |
-| with regard to, regarding | about |
+| with regard to, with respect to, regarding | about |
 | a number of | some, many, or the number |
 | at this point in time | now |
 | it is important to note that | (delete) |
@@ -163,13 +163,14 @@ Keep the original modal when a faithful rewrite is unclear. Do not turn advice i
 | come up with | make, write |
 | give up | stop |
 
-## 10. Typical LLM vocabulary
+## 10. Typical LLM vocabulary and wordy wrappers
 
-These words are not STE words. They are also the words that make text sound machine-written. Remove them or use the plain form.
+These words and wrappers are not STE words. They also make text sound machine-written or padded. Remove them or use the plain form.
 
 | Instead of | Write |
 |---|---|
 | delve into, dive into | examine, read about |
+| deep dive | review, look |
 | robust | strong, reliable |
 | seamless, seamlessly | (delete), or say what works without a problem |
 | comprehensive | full, complete |
@@ -178,11 +179,27 @@ These words are not STE words. They are also the words that make text sound mach
 | showcase | show |
 | streamline | simplify |
 | empower | let, help |
-| harness | use |
+| harness (verb) | use |
 | foster | help, cause |
 | navigate (a problem) | solve, handle |
+| unpack | explain, examine |
 | underscore, highlight | show |
 | a testament to | shows |
+| align with | match, fit |
+| bolstered | strengthened, supported |
+| enduring | lasting |
+| garner | get, draw |
+| interplay | interaction |
+| quietly | (delete) |
+| valuable | useful |
+| straightforward | simple, clear |
+| actually (filler, terse) | (delete) |
 | game-changer | (delete) or give the result |
 | unlock | let, give |
 | tapestry, journey | (delete) |
+| the fact that | (delete) |
+| in terms of | (rephrase directly) |
+| in the process of | (delete) |
+| is able to, are able to | can |
+| very, really, quite, basically, essentially (terse) | (delete) |
+| significantly (terse) | give a real number |

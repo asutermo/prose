@@ -16,5 +16,5 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Secrets and private-content scan
         run: python scripts/check_prose.py
-      - name: Skill style lint (heuristic; protected literals may trip it)
-        run: python scripts/ste_check.py SKILL.md || true
+      - name: Enforced repo prose lint
+        run: python scripts/ste_check.py SKILL.md README.md AGENTS.md PROVENANCE.md references/actionable-output.md references/pr-and-reviews.md references/text-at-scale.md references/user-facing-docs.md

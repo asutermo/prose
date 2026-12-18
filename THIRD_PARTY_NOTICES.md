@@ -1,7 +1,6 @@
 # Third-party notices
 
-Pass 1 of SKILL.md (the catalog of 26 AI writing patterns, their order and
-their descriptions) is adapted from blader/humanizer:
+Pass 1 of SKILL.md (§1 to §26 in catalog order, plus §27 to §31 from patterns 30 to 34) is adapted from blader/humanizer:
 
 ```
 MIT License
@@ -29,8 +28,7 @@ SOFTWARE.
 
 ## humanlayer/skills (show-me)
 
-Part 3 of SKILL.md (the PR body template and its section guidance) is adapted
-from the show-me skill in humanlayer/skills by Dex Horthy:
+Part 3 of SKILL.md and references/pr-and-reviews.md (the PR body template and its section guidance) are adapted from the show-me skill in humanlayer/skills by Dex Horthy:
 
 ```
 MIT License
@@ -58,23 +56,19 @@ SOFTWARE.
 
 ## Full Stack Data Lab
 
-Part 2 of SKILL.md is a summary of "Five Principles for Generating Readable AI
-Text in Bulk" by Shreya Shankar, Full Stack Data Lab, 29 October 2026:
-https://fsdatalab.github.io/blog/agent-text-at-scale/
-Credited as the source of the method; the wording in this repo is ours.
+Part 2 of SKILL.md and references/text-at-scale.md summarize "Five Principles for Generating Readable AI Text in Bulk" by Shreya Shankar, Full Stack Data Lab, 29 October 2026: https://fsdatalab.github.io/blog/agent-text-at-scale/. Credited as the source of the method; the wording in this repository is ours.
 
 ## landaire/config
 
-Part 4 of SKILL.md and references/user-facing-docs.md adapt the user-facing
-docs section of landaire/config CLAUDE.md (https://github.com/landaire/config).
-Credited as the source of the rules; the wording in this repo is adapted.
+Part 4 of SKILL.md and references/user-facing-docs.md adapt the user-facing docs section of landaire/config CLAUDE.md (https://github.com/landaire/config). Credited as the source of the rules; the wording in this repository is adapted.
+
+## Wikipedia: Signs of AI writing
+
+Pass 1 Group H (§32 to §36) and updated 2026 tell categories draw on Wikipedia's WikiProject AI Cleanup guide (https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing) as a method reference. All descriptions and examples in this repository are paraphrased in our own words rather than copied verbatim.
 
 ## i-have-adhd (Ayoub Ghriss)
 
-Part 5 of SKILL.md and references/actionable-output.md adapt the i-have-adhd
-skill (https://github.com/ayghri/i-have-adhd). The rules, the five reading
-facts, the exceptions, and the pre-send check are the source project's
-method; the wording in this repo is adapted. Licensed MIT:
+Part 5 of SKILL.md and references/actionable-output.md adapt the i-have-adhd skill (https://github.com/ayghri/i-have-adhd). The rules, five reading facts, exceptions, and pre-send check are the source project's method; the wording in this repository is adapted. Licensed MIT:
 
 ```
 MIT License
