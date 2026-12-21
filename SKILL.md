@@ -3,7 +3,7 @@ name: prose
 description: "Use when writing or editing any prose a human reads."
 license: MIT
 metadata:
-  version: "5.6.0"
+  version: "5.7.0"
   author: "asutermo, Dodaios, Siqi Chen, Shreya Shankar, Dex Horthy, Ayoub Ghriss"
   sources:
     - "Five Principles for Generating Readable AI Text in Bulk, Shreya Shankar, Full Stack Data Lab (Oct 29, 2026) - https://fsdatalab.github.io/blog/agent-text-at-scale/"
@@ -230,13 +230,13 @@ Keep human voice markers: odd specifics, mixed feelings, slang, first-person cho
 
 ## Checker
 
-`scripts/ste_check.py` is a dependency-free heuristic linter for Pass 1 tells and measurable Pass 2 and Terse rules. Output includes `§` and `S` rule IDs. Straight double quotes stay protected by default (`--check-quotes` opts in). Wrap bad examples in `<!-- ste-check: off -->` and `<!-- ste-check: on -->`, or skip one line with `<!-- ste-check: ignore-next-line -->`.
+`scripts/ste_check.py` is a dependency-free heuristic linter for Pass 1 tells, Pass 2 and Terse rules, and rewrite fidelity (`--compare`). Output includes `§` and `S` rule IDs. Straight double quotes stay protected by default (`--check-quotes` opts in). Use rule-scoped comments (`<!-- ste-check-disable [rules] -->`, `<!-- ste-check-enable [rules] -->`, `<!-- ste-check-disable-next-line [rules] -->`) around bad examples, and filter rules with `--select`, `--ignore`, `--list-rules`, or `--max-findings N`.
 
 ```bash
-python scripts/ste_check.py draft.md              # Humanize / 80%
-python scripts/ste_check.py --terse comment.md    # Terse mode (18-word cap, intensifiers)
-python scripts/ste_check.py --strict runbook.md   # Strict STE
-python scripts/ste_check.py --check-quotes a.md   # Also lint inside straight double quotes
+python scripts/ste_check.py draft.md                              # Humanize / 80%
+python scripts/ste_check.py --terse comment.md                    # Terse mode (18-word cap, intensifiers)
+python scripts/ste_check.py --strict runbook.md                   # Strict STE
+python scripts/ste_check.py --compare draft.md rewrite.md --check-additions
 ```
 
 Google Docs note: text pasted from Google Docs flattens tables into one cell per line without `|` pipes. Check prose paragraphs separately or export to Markdown first to avoid false length hits.

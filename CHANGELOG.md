@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.7.0
+
+- Ported checker upgrades from `Dodaios/ste80-humanizer` v4.1.0 and v4.2.0 (MIT, PRs #5, #6, #7, #11 by @mvanhorn, @Rinn, and @rubenluetke): `--compare ORIGINAL REWRITE` and `--check-additions` fidelity diffing, `--select`/`--ignore`/`--list-rules`/`--max-findings`, rule-scoped `<!-- ste-check-disable/enable/disable-next-line -->` directives with `directive` findings on unknown rules, nested code fences, Unicode word counting, curly-apostrophe normalization, en-dash numeric ranges, linear-time delimiter handling, and UTF-8 pipe support on Windows.
+- Added full upstream MIT copyright notice and contributor citations in `THIRD_PARTY_NOTICES.md`, `PROVENANCE.md`, and `README.md`, and migrated inline suppression markers in `README.md` and `references/pr-and-reviews.md` to upstream syntax.
+
 ## 5.6.0
 
 - Added explicit rule precedence (Fidelity > Safety and warnings > User sample or repository template > Active mode and Part > Pass 2 > Pass 1 weak tells) and resolved layer conflicts across Part 5 vs. Terse/Part 3, Part 2 continuous verbs vs. S7/S8, §19 decorative vs. key-value bold labels, and Part 3 commit trailers.

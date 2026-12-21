@@ -8,12 +8,12 @@ One agent skill for every text a person reads:
 - Apply Karpathy's STE80 sentence structure (80% of ASD-STE100) for clear, active prose.
 - Shape repeated lists, PR bodies, user-facing READMEs, and actionable ADHD replies with dedicated extensions.
 
-<!-- ste-check: off -->
+<!-- ste-check-disable -->
 **Before:**
 > Great question! Kubernetes liveness probes are a powerful mechanism that enables the kubelet to determine whether a container is healthy — and it's not just a health check, it's your first line of defense. When a probe fails, the container will be automatically restarted by the kubelet, ensuring that your application remains available. However, it's important to note that misconfigured probes could potentially cause cascading restarts, so parameters like `initialDelaySeconds` and `failureThreshold` should be carefully tuned.
 >
 > Get this right, and your cluster heals itself.
-<!-- ste-check: on -->
+<!-- ste-check-enable -->
 
 **After:**
 > A liveness probe tells the kubelet if a container is healthy. If the probe fails, the kubelet restarts the container. This keeps the application available.
@@ -186,13 +186,14 @@ More examples live in [references/ste80-rules.md](references/ste80-rules.md), st
 
 ## Checker
 
-`scripts/ste_check.py` is a dependency-free Python linter for Pass 1 tells and measurable Pass 2 and Terse rules. Every finding includes its `§` or `S` rule ID. Straight double quotes stay protected by default (`--check-quotes` opts in). Wrap intentional bad examples in `<!-- ste-check: off -->` and `<!-- ste-check: on -->`.
+`scripts/ste_check.py` is a dependency-free Python linter for Pass 1 tells, Pass 2 and Terse rules, and rewrite fidelity (`--compare`, ported from [Dodaios/ste80-humanizer](https://github.com/Dodaios/ste80-humanizer) v4.1.0 and v4.2.0). Every finding includes its `§` or `S` rule ID. Straight double quotes stay protected by default (`--check-quotes` opts in). Suppress rules inline with `<!-- ste-check-disable [rules] -->`, `<!-- ste-check-enable [rules] -->`, or `<!-- ste-check-disable-next-line [rules] -->`, and filter CLI output with `--select`, `--ignore`, `--list-rules`, and `--max-findings N`.
 
 ```bash
 python scripts/ste_check.py README.md
 python scripts/ste_check.py --terse comment.md
 python scripts/ste_check.py --strict docs/runbook.md
-python scripts/ste_check.py --check-quotes draft.md
+python scripts/ste_check.py --compare draft.md rewrite.md --check-additions
+python scripts/ste_check.py --ignore ing-form feed.md
 cat draft.txt | python scripts/ste_check.py -
 ```
 
@@ -241,7 +242,7 @@ python scripts/ste_check.py SKILL.md README.md AGENTS.md PROVENANCE.md
 - [humanlayer/skills](https://github.com/humanlayer/skills) show-me skill by Dex Horthy (MIT). Part 3 adapts its PR-body template. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - [landaire/config](https://github.com/landaire/config) CLAUDE.md. Part 4 adapts its user-facing docs rules.
 - [i-have-adhd](https://github.com/ayghri/i-have-adhd) by Ayoub Ghriss (MIT). Part 5 adapts its actionable-output rules. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-- Prose is a standalone skill built on [Dodaios/ste80-humanizer](https://github.com/Dodaios/ste80-humanizer) v4 (MIT). It adds Terse mode, bulk text, PR and review workflows, user-facing docs, and actionable output. The upstream repository remains the home of the STE-only variant.
+- Prose is a standalone skill built on [Dodaios/ste80-humanizer](https://github.com/Dodaios/ste80-humanizer) (MIT, v4.0.0 base plus v4.1.0 and v4.2.0 checker upgrades including `--compare`, `--check-additions`, rule-scoped directives, and parsing fixes by @mvanhorn, @Rinn, and @rubenluetke). It adds Terse mode, bulk text, PR and review workflows, user-facing docs, and actionable output. The upstream repository remains the home of the STE-only variant.
 
 ## Disclaimer
 

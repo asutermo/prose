@@ -57,10 +57,10 @@ Lead with the verdict and what blocks merge. Reviewers waste time when an author
 3. One finding, four facts: file and line, what fails (or the risk), why it matters, and a concrete fix.
 4. Never restate the diff: the author knows which files they edited. Comment only on defects, missing tests, hidden trade-offs, or unanswered questions.
 
-<!-- ste-check: off -->
+<!-- ste-check-disable -->
 **Before:**
 > Great work on this PR! I carefully reviewed the changes to the token parser and really appreciate how clean the refactor is. Overall, the structure looks solid and preserves existing behavior well. Before we merge, there is one blocking issue to fix: in `auth/token.py` line 42, when the `Authorization` header has no space after `Bearer`, `header.split(" ")[1]` raises an `IndexError`. Please use `partition(" ")` and return HTTP 401 for empty tokens, so I am requesting changes until that is fixed. Also, minor nit: line 88 has an unused `json` import. Let me know if you have any questions!
-<!-- ste-check: on -->
+<!-- ste-check-enable -->
 
 **After:**
 > Request changes: unhandled `IndexError` on malformed `Authorization` headers.
@@ -88,10 +88,10 @@ Use for team updates, escalations, approvals, and cross-team asks.
 - Skip `##` heading walls and sign-off filler. Use plain paragraphs or at most five bullets.
 - State blockers and unverified gaps plainly in one line.
 
-<!-- ste-check: off -->
+<!-- ste-check-disable -->
 **Before:**
 > Hi team, hope everyone is having a great week! Just wanted to circle back on the staging deploy. Overall, we have been carefully testing the migration scripts and everything is looking very promising. One small thing: we still need someone from Security to approve the IAM policy change before we can cut over on Thursday, and we haven't tested rollback under load yet. Let me know if you have any questions!
-<!-- ste-check: on -->
+<!-- ste-check-enable -->
 
 **After:**
 > Staging deploy needs Security sign-off on the IAM policy PR by Wednesday 5 PM PT to hit Thursday's cutover.
@@ -108,10 +108,10 @@ Use for thread catch-ups, RFC summaries, PR top-lines, and status updates.
 - No meta-lead: cut "Here is a quick summary of...", "TL;DR: In this document we...", or "Overall, ...".
 - Preserve uncertainty and gaps: name open blockers or unverified items plainly in one line instead of smoothing them over.
 
-<!-- ste-check: off -->
+<!-- ste-check-disable -->
 **Before:**
 > Here is a brief summary of the incident review. Overall, the team worked diligently to investigate the latency spike that occurred on Tuesday. At its core, the issue was caused by an exhausted DB connection pool on `api-prod` during peak traffic, highlighting the importance of capacity monitoring. As an immediate fix, we raised `max_connections` from 50 to 150. Moving forward, we plan to add an alert at 80% pool saturation. We have not yet verified whether read replicas hit the same cap during failover.
-<!-- ste-check: on -->
+<!-- ste-check-enable -->
 
 **After:**
 > Tuesday's latency spike came from an exhausted DB connection pool on `api-prod` during peak traffic.

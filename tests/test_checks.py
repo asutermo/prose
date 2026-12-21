@@ -5,6 +5,8 @@ import io
 import json
 import os
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -312,15 +314,15 @@ class NewTellsAndTerseTests(unittest.TestCase):
         self.assertEqual(len(ste_check.sentences(short_label)), 1)
 
         suppressed = (
-            "<!-- ste-check: off -->\n"
+            "<!-- ste-check-disable -->\n"
             "Great question! Leverage this robust seamless tool.\n"
-            "<!-- ste-check: on -->\n"
+            "<!-- ste-check-enable -->\n"
             "Use the plain tool.\n"
         )
         self.assertEqual(ste_check.check(suppressed), [])
 
         ignore_one = (
-            "<!-- ste-check: ignore-next-line -->\n"
+            "<!-- ste-check-disable-next-line -->\n"
             "Great question! Leverage this robust tool.\n"
             "Use the plain tool.\n"
         )
@@ -374,6 +376,169 @@ class NewTellsAndTerseTests(unittest.TestCase):
             code2 = ste_check.main(["--check-quotes", "-"])
         self.assertEqual(code2, 1)
         self.assertIn("utilize", buf2.getvalue())
+
+
+class UpstreamSte80PortTests(unittest.TestCase):
+    """Tests for checker features ported from Dodaios/ste80-humanizer v4.1 and v4.2 (MIT)."""
+
+    def test_compare_numbers_units_bounds_and_ranges(self) -> None:
+        for before, after in (
+            ("30seconds", "20seconds"),
+            ("-2.5\u00b0C", "2.5\u00b0C"),
+            ("50 ms", "50 s"),
+            ("10 %", "10"),
+            ("12 MB", "12 Mb"),
+            ("\u22123", "3"),
+            ("up to 60%", "60%"),
+            ("2048x2048", "1024x2048"),
+            ("2026-01-02", "2026-02-01"),
+        ):
+            with self.subTest(before=before):
+                hits = ste_check.compare_texts(f"Use {before}.", f"Use {after}.")
+                self.assertEqual([f.rule for f in hits], ["fidelity-number"])
+
+        for before, after in (
+            ("Wait 10\u201315 minutes.", "Wait 10 to 15 minutes."),
+            ("Wait 10-15 minutes.", "Wait 10 to 15 minutes."),
+            ("Try 50 ms, 10 % and \u22123 \u00b0C.", "Try 50ms, 10% and -3\u00b0C."),
+            ("Allow up to 60%.", "Allow at most 60%."),
+        ):
+            with self.subTest(equal=before):
+                self.assertEqual(ste_check.compare_texts(before, after, check_additions=True), [])
+
+    def test_compare_additions_identifiers_quotes_and_hedges(self) -> None:
+        rewrite = (
+            "Ready.\n"
+            "It took 15 ms.\n"
+            "Run `main()` with --fast.\n"
+            "Read [the notes](docs/v2.md).\n"
+            "He said \u201cOK\u201d.\n"
+            "```sh\n"
+            "example --run\n"
+            "```\n"
+        )
+        self.assertEqual(ste_check.compare_texts("Ready.", rewrite), [])
+        hits = ste_check.compare_texts("Ready.", rewrite, check_additions=True)
+        self.assertEqual(
+            [(h.line, h.rule) for h in hits],
+            [
+                (2, "fidelity-number"),
+                (3, "fidelity-code"),
+                (3, "fidelity-code"),
+                (4, "fidelity-url"),
+                (5, "fidelity-quote"),
+                (6, "fidelity-code"),
+            ],
+        )
+        self.assertTrue(all(isinstance(h, ste_check.ComparisonFinding) and h.side == "rewrite" for h in hits))
+
+        source = "Read legacy_orders and CACHE_TTL."
+        formatted = "Read `legacy_orders` and `CACHE_TTL`."
+        self.assertEqual(ste_check.compare_texts(source, formatted, check_additions=True), [])
+        renamed = formatted.replace("legacy_orders", "new_orders")
+        rename_hits = ste_check.compare_texts(source, renamed, check_additions=True)
+        self.assertEqual(
+            [(h.side, h.rule) for h in rename_hits if isinstance(h, ste_check.ComparisonFinding)],
+            [("original", "fidelity-code"), ("rewrite", "fidelity-code")],
+        )
+
+        self.assertEqual(ste_check.compare_texts("On May 2 it ran.", "It ran on 2 May."), [])
+        hedge_hits = ste_check.compare_texts("It might fail.\nIt could restart.", "It fails.\nIt could restart.")
+        self.assertEqual([(h.line, h.rule) for h in hedge_hits], [(1, "fidelity-certainty")])
+
+    def test_compare_cli_flags_and_utf8_pipes(self) -> None:
+        with self.assertRaises(SystemExit) as cm, contextlib.redirect_stderr(io.StringIO()):
+            ste_check.main(["--check-additions", "-"])
+        self.assertEqual(cm.exception.code, 2)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            draft = Path(tmp, "draft.md")
+            draft.write_text("Old.\nWait 10 ms.", encoding="utf-8")
+            buf = io.StringIO()
+            with mock.patch("sys.stdin", io.StringIO("Wait 20 ms.\nUse --new.")), contextlib.redirect_stdout(buf):
+                status = ste_check.main([
+                    "--compare", str(draft), "-",
+                    "--check-additions",
+                    "--select", "fidelity-number",
+                    "--max-findings", "2",
+                    "--json",
+                ])
+            self.assertEqual(status, 0)
+            data = json.loads(buf.getvalue())
+            self.assertEqual([(h["side"], h["line"]) for h in data["findings"]], [("original", 2), ("rewrite", 1)])
+
+            rew = Path(tmp, "rewrite.md")
+            rew.write_text("A label.", encoding="utf-8")
+            original = 'The label reads "\u041f\u0440\u0430\u0432\u0434\u0430" next to \u22124 \u00b0C.\n'
+            proc = subprocess.run(
+                [sys.executable, ste_check.__file__, "--compare", "-", str(rew)],
+                input=original.encode("utf-8"),
+                capture_output=True,
+                env={**os.environ, "PYTHONUTF8": "0", "PYTHONIOENCODING": "cp1252"},
+            )
+            self.assertEqual(proc.returncode, 1)
+            self.assertEqual(proc.stderr, b"")
+            decoded = proc.stdout.decode("utf-8")
+            self.assertIn("\u041f\u0440\u0430\u0432\u0434\u0430", decoded)
+            self.assertIn("\u22124 \u00b0C", decoded)
+
+    def test_rule_filtering_directives_and_parsing_hardening(self) -> None:
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            code = ste_check.main(["--list-rules", "--json"])
+        self.assertEqual(code, 0)
+        rules = set(json.loads(buf.getvalue()))
+        self.assertIn("fidelity-number", rules)
+        self.assertIn("both-sides", rules)
+        self.assertIn("directive", rules)
+
+        scoped = (
+            "<!-- ste-check-disable passive -->\n"
+            "The token is validated. We utilize the tool.\n"
+            "<!-- ste-check-enable passive -->\n"
+            "The token is validated.\n"
+        )
+        hits = ste_check.check(scoped)
+        self.assertEqual([(h.line, h.rule) for h in hits], [(2, "word"), (4, "passive")])
+
+        bad_directive = "<!-- ste-check-disable not-a-real-rule -->\nPlain text.\n"
+        dir_hits = ste_check.check(bad_directive)
+        self.assertEqual([(h.line, h.rule) for h in dir_hits], [(1, "directive")])
+
+        nested_fence = (
+            "````markdown\n"
+            "```html\n"
+            "<!-- ste-check-disable -->\n"
+            "```\n"
+            "````\n"
+            "The token is validated.\n"
+        )
+        self.assertEqual([(h.line, h.rule) for h in ste_check.check(nested_fence)], [(6, "passive")])
+
+        inline_directive = "Use `` <!-- ste-check-disable --> `` here.\nThe token is validated.\n"
+        self.assertEqual([(h.line, h.rule) for h in ste_check.check(inline_directive)], [(2, "passive")])
+
+        self.assertEqual(ste_check.count_words("Jos\u00e9 M\u00fcller fixed it."), 4)
+        self.assertEqual(ste_check.count_words("Don\u2019t re-open the file."), 4)
+        self.assertEqual(ste_check.count_words("(" * 2000 + "Try again."), 2)
+
+        sec_text = "No. It applies to \u00a76. See item No. 5. Ask Dr. Smith. \u00dcberpr\u00fcfe das."
+        self.assertEqual(
+            ste_check.sentences(sec_text),
+            ["No.", "It applies to \u00a76.", "See item No. 5.", "Ask Dr. Smith.", "\u00dcberpr\u00fcfe das."],
+        )
+
+        curly = "Let\u2019s dive in.\nIt\u2019s not just a tool, it\u2019s a platform.\nDon\u2019t wait."
+        curly_hits = {(h.line, h.rule) for h in ste_check.check(curly, strict=True)}
+        self.assertIn((1, "run-up"), curly_hits)
+        self.assertIn((2, "not-x-but-y"), curly_hits)
+        self.assertIn((3, "contraction"), curly_hits)
+        self.assertIn((3, "curly-quotes"), curly_hits)
+        self.assertEqual(ste_check.check("Use `\u201cdon\u2019t\u201d`.", strict=True), [])
+
+        dash_range = "The job \u2013 if it starts \u2013 runs for 2\u20133 hours.\nRun `a -- b` in 2\u20133 hours."
+        dash_hits = ste_check.check(dash_range, select={"dash"})
+        self.assertEqual([h.line for h in dash_hits], [1])
 
 
 if __name__ == "__main__":
