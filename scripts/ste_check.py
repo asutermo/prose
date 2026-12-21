@@ -1,28 +1,49 @@
 #!/usr/bin/env python3
 """ste_check: heuristic linter for AI tells and STE-style English.
 
-Part of the prose skill. It finds places to look at.
-It does not prove compliance with ASD-STE100 and it is not an AI detector.
-No dependencies. Python 3.8+.
+Part of the prose skill (adapted from Dodaios/ste80-humanizer v4.0 to v4.2.0, MIT;
+see PROVENANCE.md and THIRD_PARTY_NOTICES.md for full upstream citations).
+It finds places to look at. It does not prove compliance with ASD-STE100
+and it is not an AI detector. No dependencies. Python 3.8+.
 
 Usage:
     python ste_check.py FILE [FILE ...]
     python ste_check.py --terse FILE
     python ste_check.py --strict FILE
     python ste_check.py --check-quotes FILE
+    python ste_check.py --ignore passive,word FILE
+    python ste_check.py --select not-x-but-y,chatbot FILE
+    python ste_check.py --max-findings 5 FILE
+    python ste_check.py --list-rules
+    python ste_check.py --compare ORIGINAL REWRITE [--check-additions]
     cat draft.txt | python ste_check.py -
     python ste_check.py --json FILE
 
-Exit code: 0 if no findings, 1 if findings, 2 on usage error.
+Inline suppression comments (ignored inside code blocks and inline code):
+    <!-- ste-check-disable -->
+    <!-- ste-check-disable passive word -->
+    <!-- ste-check-enable -->
+    <!-- ste-check-enable passive -->
+    <!-- ste-check-disable-next-line passive -->
+
+An unknown rule name in a comment produces a 'directive' finding.
+
+--compare lists numbers, code, CLI flags, URLs, quotes, and hedges present in
+ORIGINAL but missing or altered in REWRITE (fidelity-* rules). Add
+--check-additions to also flag new numbers, code, URLs, and quotes in REWRITE.
+
+Exit code: 0 if findings <= --max-findings (default 0), 1 if more, 2 on usage error.
 """
 
 from __future__ import annotations
 
 import argparse
+from collections import Counter
+from dataclasses import asdict, dataclass
 import json
 import re
 import sys
-from dataclasses import asdict, dataclass
+import unicodedata
 
 SEC = "\u00a7"
 
@@ -114,7 +135,7 @@ TELLS = [
     (r"\b(?:to|will|can)\s+unpack\b", "cliche", f"{SEC}12", "'unpack': use explain or examine"),
     (r"\b(?:plays|play|played) a (?:pivotal|crucial|key|vital) role\b|\bmarks? a (?:significant|major) milestone\b|\bthe future looks bright\b", "inflation", f"{SEC}13", "inflated significance: say what happened"),
     (r"\b(?:has|have) shaped (?:conversations|discussions|debates?) about\b|\bforms part of the wider\b|\bdistinction (?:matters|is important) because\b", "inflation", f"{SEC}13", "inflated significance: state the concrete effect"),
-    (r"\b(?:is|are|was|were) associated with\b|\b(?:in connection with|linked to|tied to)\b", "vague-association", f"{SEC}14", "vague connection: name the relation (founded, caused, part of)"),
+    (r"\b(?:is|are|was|were) associated with\b|\b(?:in connection with|linked to|tied to)\b", "vague-association", f"{SEC}14", "name the relation only if the source gives it"),
     (r",\s+(?:highlighting|underscoring|emphasizing|ensuring|reflecting|showcasing|fostering|cultivating|contributing to)\b", "ing-rider", f"{SEC}15", "shallow '-ing' rider: delete or make it a sentence"),
     (r"\b(?:experts|studies|many people|observers) (?:say|agree|show|believe|suggest)\b", "vague-authority", f"{SEC}17", "vague authority: name the source or delete"),
     (r"\b(?:records|databases|listings|filings|materials|docs) identify\b[^.]{0,50}\bas\b", "source-filler", f"{SEC}17", "source-existence filler: state the fact directly"),
@@ -150,6 +171,47 @@ RAW_TELLS = [
         "LLM referral tracking parameter in URL: strip utm_source",
     ),
 ]
+
+BUILTIN_RULES = frozenset({
+    "bold-label",
+    "bold-label-list",
+    "contraction",
+    "curly-quotes",
+    "dash",
+    "decorative-heading",
+    "directive",
+    "ing-form",
+    "modal-passive",
+    "noun-only",
+    "paragraph-length",
+    "passive",
+    "perfect-tense",
+    "phrasal-verb",
+    "progressive",
+    "semicolon",
+    "sentence-length",
+    "word",
+})
+
+FIDELITY_RULES = frozenset({
+    "fidelity-certainty",
+    "fidelity-code",
+    "fidelity-number",
+    "fidelity-quote",
+    "fidelity-url",
+})
+
+ALL_RULES = frozenset(
+    BUILTIN_RULES
+    | FIDELITY_RULES
+    | {rule for _, rule, _, _ in TELLS}
+    | {rule for _, rule, _, _ in RAW_TELLS}
+)
+
+DIRECTIVE_RE = re.compile(
+    r"<!--\s*ste-check-(disable-next-line|disable|enable)(?=\s|-->)([^<>]*?)-->",
+    re.I,
+)
 
 PHRASAL = [
     "set up", "find out", "look into", "look at", "fill in", "fill out",
@@ -199,12 +261,35 @@ PERFECT_RE = re.compile(r"\b(?:has|have|had)\s+(?:not\s+)?(?:been|\w+ed|\w+en|do
 PROGRESSIVE_RE = re.compile(rf"\b{AUX}\s+(?:not\s+)?(\w+ing)\b", re.I)
 MODAL_PASSIVE_RE = re.compile(r"\b(?:can|could|may|might|must|should|shall|will|would)\s+(?:not\s+)?be\s+\w+(?:ed|en)\b", re.I)
 CONTRACTION_RE = re.compile(r"\b\w+(?:n't|'re|'ve|'ll|'d|'m)\b|\b(?:it|that|there|what|here)'s\b", re.I)
-WORD_RE = re.compile(r"[A-Za-z][A-Za-z'\-]*|\d[\w.,:/%-]*")
-SUPPRESS_RE = re.compile(r"^\s*<!--\s*ste-check:\s*(off|on|ignore-next-line)\s*-->\s*$", re.I)
+WORD_RE = re.compile(r"[^\W\d_][^\W_]*(?:['\u2019\-][^\W_]+)*|\d[\w.,:/%\-]*")
+ABBREVIATION_RE = re.compile(r"\b(?:e\.g|i\.e|etc|vs|Dr|Mr|Ms)\.$")
+UNIT = r"(?:ms|s|sec|seconds?|min|minutes?|h|hours?|[kmgt]?i?b|px|kg|g|m|cm|mm|km|ml|k?hz|\u00b0[cf])\b"
+SPACED_UNIT_RE = re.compile(rf"(?<=\d)\s+(?:{UNIT}|%)", re.I)
+
+FENCE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
+INLINE_CODE_RE = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)")
+MD_LINK_RE = re.compile(
+    r"\[([^\[\]]*)\]\(((?:[^()\s\[\]]|\([^()\s\[\]]*\)|\[[\da-fA-F:.]+\])*)"
+    r"(?:\s[^)\[]*)?\)"
+)
+BARE_URL_RE = re.compile(r"""https?://(?:[^\s()>\]"'\u201c\u201d]|\([^\s()]*\))+""")
+NUMBER_TOKEN_RE = re.compile(
+    r"(?<!\w)(?:(?:up to|at most|at least|more than|less than)\s+)?"
+    r"(?:\d{4}-\d{2}-\d{2}|[+\-\u2212]?v?\d+(?:[.,x\u00d7]\d+)*"
+    rf"(?:\+|%|\u00b0[cf]|[A-Za-z]+|\s+(?:{UNIT}|%))?)(?!\w)",
+    re.I,
+)
+PROSE_CODE_RE = re.compile(r"(?<![\w-])(?:--[A-Za-z][\w-]*|[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+\b)")
+QUOTE_SPAN_RE = re.compile(r"\"([^\"\n]+)\"|\u201c([^\u201c\u201d\n]+)\u201d")
+HEDGE_RE = re.compile(
+    r"\b(?:may(?!\s+\d)|might|could|can|probably|possibly|perhaps|likely|sometimes|usually|in most cases|tends?\s+to)\b",
+    re.I,
+)
+
 LIST_MARKER_RE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
 BOLD_BULLET_RE = re.compile(r"^\s*[-*+]\s+\*\*([^*]{1,50}):\*\*\s*(.*)$")
 DECORATIVE_HEADING_RE = re.compile(r"[\U0001F300-\U0001FAFF\u2600-\u27BF\u2190-\u21FF]")
-DASH_RE = re.compile(r"\u2014|\u2013| -- |(?<=\S) - (?=[A-Za-z])")
+DASH_RE = re.compile(r"\u2014| \u2013 | -- |(?<=\S) - (?=[A-Za-z])")
 CURLY_QUOTES_RE = re.compile(r"[\u201c\u201d\u2018\u2019]")
 STRAIGHT_QUOTE_RE = re.compile(r"\"[^\"\n]*\"")
 
@@ -218,63 +303,135 @@ class Finding:
     rule_id: str = ""
 
 
-def _parse_markdown(text: str) -> tuple[list[tuple[int, str]], set[int], list[tuple[int, str]]]:
-    """Parse prose lines, heading line numbers, and non-code raw lines.
+@dataclass
+class ComparisonFinding(Finding):
+    side: str = ""
 
-    Respects front matter, fenced code blocks, indented code blocks outside lists,
-    Markdown tables (excluded from prose, retained in raw lines), and
-    `<!-- ste-check: off/on/ignore-next-line -->` directives.
+
+def _scan_blocks(text: str) -> tuple[list[tuple[int, str]], list[tuple[int, str]]]:
+    """Keep blank lines for front matter and fenced blocks (supporting nested fences)."""
+    prose: list[tuple[int, str]] = []
+    fenced: list[tuple[int, str]] = []
+    lines = text.splitlines()
+    start = 0
+    if lines and lines[0].strip() == "---":
+        start = next((i + 1 for i, line in enumerate(lines[1:], 1) if line.strip() == "---"), 0)
+
+    marker = ""
+    fence_start = 0
+    for i, raw in enumerate(lines[start:], start + 1):
+        fence = FENCE_RE.match(raw)
+        if marker:
+            if fence and fence[1].startswith(marker) and not fence[2].strip():
+                fenced.append((fence_start, "\n".join(lines[fence_start:i - 1])))
+                marker = ""
+        elif fence and not (fence[1][0] == "`" and "`" in fence[2]):
+            marker = fence[1]
+            fence_start = i
+        else:
+            prose.append((i, raw.rstrip()))
+            continue
+        prose.append((i, ""))
+    if marker:
+        fenced.append((fence_start, "\n".join(lines[fence_start:])))
+    return prose, fenced
+
+
+def _parse_directive_rules(raw: str | None) -> set[str]:
+    if not raw or not raw.strip():
+        return set()
+    return {tok.strip().lower() for tok in re.split(r"[\s,]+", raw.strip()) if tok.strip()}
+
+
+def parse_suppressions(text: str) -> tuple[dict[int, set[str] | None], list[tuple[int, str]]]:
+    """Return ({line_no: None (all rules) or set[str] (named rules)}, [(line_no, unknown_rule)]).
+
+    Directives inside YAML front matter, fenced code blocks, top-level indented code blocks,
+    or inline backtick spans are ignored. Adapted from Dodaios/ste80-humanizer v4.1/v4.2 (MIT).
     """
+    suppressed: dict[int, set[str] | None] = {}
+    unknown: list[tuple[int, str]] = []
+    block_all = False
+    block_rules: set[str] = set()
+    next_line_all = False
+    next_line_rules: set[str] = set()
+    in_list = False
+
+    for i, line in _scan_blocks(text)[0]:
+        stripped = line.strip()
+        is_list_item = bool(LIST_MARKER_RE.match(line))
+        if not stripped:
+            next_line_all = False
+            next_line_rules.clear()
+            continue
+        if not is_list_item and not line.startswith((" ", "\t")):
+            in_list = False
+        if not is_list_item and not in_list and line.startswith(("    ", "\t")):
+            next_line_all = False
+            next_line_rules.clear()
+            continue
+        if is_list_item:
+            in_list = True
+
+        cur_next_all = next_line_all
+        cur_next_rules = set(next_line_rules)
+        next_line_all = False
+        next_line_rules.clear()
+
+        scannable = INLINE_CODE_RE.sub(" ", line)
+        matches = list(DIRECTIVE_RE.finditer(scannable))
+        for m in matches:
+            action = m.group(1).lower()
+            rules = _parse_directive_rules(m.group(2))
+            unknown.extend((i, name) for name in sorted(rules - ALL_RULES))
+            if action == "disable":
+                if not rules:
+                    block_all = True
+                else:
+                    block_rules.update(rules)
+            elif action == "enable":
+                if not rules:
+                    block_all = False
+                    block_rules.clear()
+                else:
+                    if block_all:
+                        block_all = False
+                        block_rules = set(ALL_RULES) - rules
+                    else:
+                        block_rules.difference_update(rules)
+            elif action == "disable-next-line":
+                if not rules:
+                    next_line_all = True
+                else:
+                    next_line_rules.update(rules)
+
+        if block_all or cur_next_all:
+            suppressed[i] = None
+        else:
+            combined = block_rules | cur_next_rules
+            if combined:
+                suppressed[i] = set(combined)
+
+    return suppressed, unknown
+
+
+def _is_suppressed(suppressions: dict[int, set[str] | None], line_no: int, rule: str) -> bool:
+    if line_no not in suppressions:
+        return False
+    entry = suppressions[line_no]
+    return entry is None or rule in entry
+
+
+def _parse_markdown(text: str) -> tuple[list[tuple[int, str]], set[int], list[tuple[int, str]]]:
+    """Parse prose lines, heading line numbers, and non-code raw lines."""
     prose: list[tuple[int, str]] = []
     headings: set[int] = set()
     raw_lines: list[tuple[int, str]] = []
-    in_code = False
-    in_front = False
     in_list = False
     in_quote = False
-    suppressed = False
-    skip_next = False
 
-    for i, raw in enumerate(text.splitlines(), 1):
-        line = raw.rstrip()
+    for i, line in _scan_blocks(text)[0]:
         stripped = line.strip()
-
-        if i == 1 and stripped == "---":
-            in_front = True
-            continue
-        if in_front:
-            if stripped == "---":
-                in_front = False
-            continue
-
-        if line.lstrip().startswith(("```", "~~~")):
-            in_code = not in_code
-            in_list = False
-            in_quote = False
-            prose.append((i, ""))
-            continue
-        if in_code:
-            prose.append((i, ""))
-            continue
-
-        directive = SUPPRESS_RE.match(line)
-        if directive:
-            cmd = directive.group(1).lower()
-            if cmd == "off":
-                suppressed = True
-            elif cmd == "on":
-                suppressed = False
-            elif cmd == "ignore-next-line":
-                skip_next = True
-            prose.append((i, ""))
-            continue
-
-        if suppressed or skip_next:
-            if skip_next and stripped:
-                skip_next = False
-            prose.append((i, ""))
-            continue
-
         is_list_item = bool(LIST_MARKER_RE.match(line))
         if not stripped:
             in_quote = False
@@ -284,7 +441,12 @@ def _parse_markdown(text: str) -> tuple[list[tuple[int, str]], set[int], list[tu
         if not is_list_item and not line.startswith((" ", "\t")):
             in_list = False
 
-        if not is_list_item and not in_list and (line.startswith("    ") or line.startswith("\t")):
+        if not is_list_item and not in_list and line.startswith(("    ", "\t")):
+            prose.append((i, ""))
+            continue
+
+        if DIRECTIVE_RE.fullmatch(stripped):
+            in_quote = False
             prose.append((i, ""))
             continue
 
@@ -300,10 +462,11 @@ def _parse_markdown(text: str) -> tuple[list[tuple[int, str]], set[int], list[tu
             prose.append((i, ""))
             in_quote = is_quote
 
-        cleaned = re.sub(r"(`+).*?\1", "CODE", line)
-        cleaned = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", cleaned)
+        cleaned = INLINE_CODE_RE.sub("CODE", line)
+        cleaned = DIRECTIVE_RE.sub("", cleaned)
+        cleaned = MD_LINK_RE.sub(r"\1", cleaned)
         cleaned = re.sub(r"\[([^\]]*)\]\[[^\]]*\]", r"\1", cleaned)
-        cleaned = re.sub(r"https?://\S+", "URL", cleaned)
+        cleaned = BARE_URL_RE.sub("URL", cleaned)
 
         if is_quote:
             cleaned = re.sub(r"^\s*>\s?", "", cleaned)
@@ -338,7 +501,7 @@ def strip_markdown(text: str) -> list[tuple[int, str]]:
 
 
 def non_code_raw_lines(text: str) -> list[tuple[int, str]]:
-    """Return (line_no, raw_line) outside front matter, code blocks, and suppressed blocks."""
+    """Return (line_no, raw_line) outside front matter and code blocks."""
     _, _, raw_lines = _parse_markdown(text)
     return raw_lines
 
@@ -359,28 +522,31 @@ def paragraphs(lines: list[tuple[int, str]]) -> list[tuple[int, str]]:
 
 
 def sentences(paragraph: str) -> list[str]:
-    protected = re.sub(r"\b(e\.g|i\.e|etc|vs|Dr|Mr|Ms|No)\.", lambda m: m.group(0).replace(".", "\x00"), paragraph)
-    primary = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\"'(])", protected)
-    out: list[str] = []
-    for chunk in primary:
-        parts = re.split(r"(?<=:)\s+(?=[A-Z0-9\"'(])", chunk)
-        merged: list[str] = []
-        for part in parts:
-            if merged and merged[-1].endswith(":") and len(WORD_RE.findall(merged[-1])) < 4:
-                merged[-1] = f"{merged[-1]} {part}"
-            else:
-                merged.append(part)
-        for item in merged:
-            restored = item.replace("\x00", ".").strip()
-            if restored:
-                out.append(restored)
-    return out
+    """Split at likely sentence boundaries without altering section signs or short labels."""
+    result: list[str] = []
+    start = 0
+    for gap in re.finditer(r"(?<=[.!?:])\s+(?=\S)", paragraph):
+        following = paragraph[gap.end()]
+        if not (following.isupper() or following.isdigit() or following in "\"'(\u201c"):
+            continue
+        tail = paragraph[max(0, gap.start() - 6):gap.start()]
+        if ABBREVIATION_RE.search(tail) or (following.isdigit() and re.search(r"\bNo\.$", tail)):
+            continue
+        segment = paragraph[start:gap.start()].strip()
+        if segment.endswith(":") and len(WORD_RE.findall(segment)) < 4:
+            continue
+        result.append(segment)
+        start = gap.end()
+    if paragraph[start:].strip():
+        result.append(paragraph[start:].strip())
+    return result
 
 
 def count_words(sentence: str) -> int:
-    s = re.sub(r"\([^)]*\)", " PAREN ", sentence)
-    s = re.sub(r"\"[^\"]*\"|\u201c[^\u201d]*\u201d", " QUOTE ", s)
-    s = re.sub(r"\b(\d[\d.,]*)\s*(%|ms|s|kb|mb|gb|tb|px|kg|g|m|cm|mm|km|h|min)\b", r"\1", s, flags=re.I)
+    s = unicodedata.normalize("NFC", sentence)
+    s = re.sub(r"\([^()]*\)", " PAREN ", s)
+    s = QUOTE_SPAN_RE.sub(" QUOTE ", s)
+    s = SPACED_UNIT_RE.sub("", s)
     return len(WORD_RE.findall(s))
 
 
@@ -401,7 +567,7 @@ def mask_straight_quotes(line: str) -> str:
 
 
 def _is_title_case_heading(heading_text: str) -> bool:
-    cleaned = re.sub(r"(`+).*?\1", "", heading_text)
+    cleaned = INLINE_CODE_RE.sub("", heading_text)
     words = re.findall(r"[A-Za-z][A-Za-z'\-]*", cleaned)
     if len(words) < 4:
         return False
@@ -418,10 +584,133 @@ def _is_title_case_heading(heading_text: str) -> bool:
     return title_hits >= 3
 
 
-def check(text: str, strict: bool = False, terse: bool = False, check_quotes: bool = False) -> list[Finding]:
+def _extract_fidelity_items(text: str) -> dict[str, list[tuple[int, str, str]]]:
+    """Collect (line, value, excerpt) by type for --compare.
+
+    Adapted from Dodaios/ste80-humanizer v4.1/v4.2 (MIT).
+    """
+    items: dict[str, list[tuple[int, str, str]]] = {
+        name: [] for name in ("fenced", "code", "url", "number", "quote", "hedge")
+    }
+    prose, fenced = _scan_blocks(text)
+    for no, block in fenced:
+        if block:
+            items["fenced"].append((no, block, block.splitlines()[0][:80]))
+
+    for no, line in prose:
+        if not line:
+            continue
+        excerpt = line.strip()[:100]
+        for m in INLINE_CODE_RE.finditer(line):
+            items["code"].append((no, m[2], excerpt))
+        line = INLINE_CODE_RE.sub(" ", line)
+        for m in MD_LINK_RE.finditer(line):
+            if m[2]:
+                items["url"].append((no, m[2], excerpt))
+        line = MD_LINK_RE.sub(r"\1", line)
+        for m in BARE_URL_RE.finditer(line):
+            items["url"].append((no, m[0].rstrip(".,;:!?"), excerpt))
+        line = BARE_URL_RE.sub(" ", line)
+        for m in PROSE_CODE_RE.finditer(line):
+            items["code"].append((no, m[0], excerpt))
+        line = PROSE_CODE_RE.sub(" ", line)
+        for m in QUOTE_SPAN_RE.finditer(line):
+            quote = (m[1] or m[2]).strip()
+            if quote:
+                items["quote"].append((no, quote, excerpt))
+
+        numbers = re.sub(r"^\s*(?:>\s*)*\d+[.)]\s+", "", line)
+        for m in NUMBER_TOKEN_RE.finditer(numbers):
+            items["number"].append((no, m[0], excerpt))
+
+        end = None
+        for m in HEDGE_RE.finditer(line):
+            if m[0] == "May" and re.search(
+                r"\b(?:in|by|since|until|during|\d{1,2})\s+$",
+                line[max(0, m.start() - 10):m.start()],
+                re.I,
+            ):
+                continue
+            if end is None or line[end:m.start()].strip():
+                items["hedge"].append((no, m[0].lower(), excerpt))
+            end = m.end()
+    return items
+
+
+def _number_key(value: str) -> str:
+    """Ignore unit spacing while preserving unit case, signs, and bounds."""
+    value = value.replace("\u2212", "-")
+    value = re.sub(r"^([a-z]+ [a-z]+)\s+", lambda m: m[1].lower() + " ", value, flags=re.I)
+    if value.startswith("at most "):
+        value = "up to " + value[len("at most "):]
+    return SPACED_UNIT_RE.sub(lambda m: m[0].lstrip(), value)
+
+
+def _unmatched(items, other, key=str):
+    """Match each occurrence once, in any order. Report exact source text."""
+    remaining = Counter(key(value) for _, value, _ in other)
+    for no, value, excerpt in items:
+        token = key(value)
+        if remaining[token]:
+            remaining[token] -= 1
+        else:
+            yield no, value, excerpt
+
+
+def _differences(source: dict, other: dict, *, added: bool) -> list[Finding]:
+    messages = {
+        "fenced": "fenced code block",
+        "code": "code `{}`",
+        "url": "URL or link target '{}'",
+        "number": "number '{}'",
+        "quote": 'quoted text "{}"',
+    }
+    findings: list[Finding] = []
+    for kind, label in messages.items():
+        rule = "fidelity-code" if kind == "fenced" else f"fidelity-{kind}"
+        key = _number_key if kind == "number" else str
+        for no, value, excerpt in _unmatched(source[kind], other[kind], key):
+            item = label.format(value[:100])
+            change = "added in rewrite" if added else "from original missing or altered in rewrite"
+            findings.append(Finding(no, rule, f"{item} {change}", excerpt, "Fidelity"))
+
+    if not added:
+        lost = [x for x in _unmatched(source["hedge"], other["hedge"]) if x[1] != "can"]
+        replacements = sum(1 for _ in _unmatched(other["hedge"], source["hedge"]))
+        for no, hedge, excerpt in lost[replacements:]:
+            msg = f"possible loss of uncertainty ('{hedge}'). Check the strength of the claim"
+            findings.append(Finding(no, "fidelity-certainty", msg, excerpt, "Fidelity"))
+
+    return sorted(findings, key=lambda x: (x.line, x.rule))
+
+
+def compare_texts(original: str, rewrite: str, *, check_additions: bool = False) -> list[Finding]:
+    """Compare ORIGINAL and REWRITE for dropped (and optionally added) facts and literals."""
+    orig = _extract_fidelity_items(original)
+    rew = _extract_fidelity_items(rewrite)
+    missing = _differences(orig, rew, added=False)
+    if not check_additions:
+        return missing
+    added = _differences(rew, orig, added=True)
+    return [
+        ComparisonFinding(f.line, f.rule, f.message, f.excerpt, f.rule_id, side)
+        for side, group in (("original", missing), ("rewrite", added))
+        for f in group
+    ]
+
+
+def check(
+    text: str,
+    strict: bool = False,
+    terse: bool = False,
+    check_quotes: bool = False,
+    select: set[str] | None = None,
+    ignore: set[str] | None = None,
+) -> list[Finding]:
     if strict and terse:
         raise ValueError("strict and terse cannot both be True")
     f: list[Finding] = []
+    suppressions, unknown_directive_rules = parse_suppressions(text)
     lines, headings, raw_lines = _parse_markdown(text)
     raw_by_no = dict(raw_lines)
 
@@ -441,7 +730,7 @@ def check(text: str, strict: bool = False, terse: bool = False, check_quotes: bo
         bold_run.clear()
 
     for no, raw_line in raw_lines:
-        raw_no_code = re.sub(r"(`+).*?\1", "CODE", raw_line)
+        raw_no_code = INLINE_CODE_RE.sub("CODE", raw_line)
         for pat, rule, rule_id, msg in RAW_TELLS:
             if re.search(pat, raw_no_code, re.I):
                 f.append(Finding(no, rule, msg, raw_line.strip()[:100], rule_id))
@@ -496,10 +785,12 @@ def check(text: str, strict: bool = False, terse: bool = False, check_quotes: bo
         if not line.strip():
             continue
         raw_line = raw_by_no.get(no, "")
-        if CURLY_QUOTES_RE.search(raw_line):
+        raw_no_code = INLINE_CODE_RE.sub("CODE", raw_line)
+        if CURLY_QUOTES_RE.search(raw_no_code):
             f.append(Finding(no, "curly-quotes", "curly quotes: use straight quotes in Markdown and code", line.strip()[:100], f"{SEC}21"))
 
-        scan_line = line if check_quotes else mask_straight_quotes(line)
+        normalized = line.replace("\u2019", "'").replace("\u2018", "'")
+        scan_line = normalized if check_quotes else mask_straight_quotes(normalized)
         low = scan_line.lower()
 
         if ";" in re.sub(r"\btl;drs?\b", "TLDR", scan_line, flags=re.I):
@@ -548,8 +839,23 @@ def check(text: str, strict: bool = False, terse: bool = False, check_quotes: bo
                     "vibrant", "vital",
                 } else "S10"
                 f.append(Finding(no, "word", f"'{word}' -> {alt}", line.strip()[:100], rule_id))
-    f.sort(key=lambda x: (x.line, x.rule_id, x.rule))
-    return f
+
+    filtered: list[Finding] = []
+    for item in f:
+        if select is not None and item.rule not in select:
+            continue
+        if ignore is not None and item.rule in ignore:
+            continue
+        if _is_suppressed(suppressions, item.line, item.rule):
+            continue
+        filtered.append(item)
+
+    if (select is None or "directive" in select) and (ignore is None or "directive" not in ignore):
+        for no, name in unknown_directive_rules:
+            filtered.append(Finding(no, "directive", f"unknown rule '{name}' in ste-check comment (see --list-rules)", name, "directive"))
+
+    filtered.sort(key=lambda x: (x.line, x.rule_id, x.rule))
+    return filtered
 
 
 def summary(text: str) -> dict:
@@ -564,25 +870,122 @@ def summary(text: str) -> dict:
     }
 
 
+def _parse_cli_rules(values: list[str], flag_name: str, ap: argparse.ArgumentParser) -> set[str]:
+    rules: set[str] = set()
+    for chunk in values:
+        for item in chunk.split(","):
+            name = item.strip().lower()
+            if name:
+                rules.add(name)
+    unknown = sorted(rules - ALL_RULES)
+    if unknown:
+        ap.error(f"unknown rule(s) in {flag_name}: {', '.join(unknown)} (run --list-rules to see valid names)")
+    return rules
+
+
+def _read_input(path: str) -> str:
+    if path == "-":
+        return sys.stdin.read()
+    with open(path, encoding="utf-8") as fh:
+        return fh.read()
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description="Heuristic linter for AI tells and STE-style English (not a compliance checker, not an AI detector).")
-    ap.add_argument("files", nargs="+", help="files to check, or - for stdin")
+    ap.add_argument("files", nargs="*", help="files to check, or - for stdin")
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--strict", action="store_true", help="strict mode: exact limits, more word rules")
     mode.add_argument("--terse", action="store_true", help="terse mode: 18-word sentence cap and weak-intensifier checks")
     ap.add_argument("--check-quotes", action="store_true", help="also run style and swap rules inside straight double quotes")
+    ap.add_argument("--select", action="append", default=[], metavar="RULES", help="comma-separated rule names to run (repeatable)")
+    ap.add_argument("--ignore", action="append", default=[], metavar="RULES", help="comma-separated rule names to skip (repeatable)")
+    ap.add_argument("--max-findings", type=int, default=0, metavar="N", help="exit 0 unless total findings exceed N (default 0)")
+    ap.add_argument("--list-rules", action="store_true", help="print all supported rule names and exit")
+    ap.add_argument(
+        "--compare",
+        nargs=2,
+        metavar=("ORIGINAL", "REWRITE"),
+        help="compare original and rewritten files for dropped numbers, code, URLs, quotes, or uncertainty",
+    )
+    ap.add_argument(
+        "--check-additions",
+        action="store_true",
+        help="with --compare, also flag new numbers, code, URLs, and quotes in the rewrite",
+    )
     ap.add_argument("--json", action="store_true", help="output JSON")
     args = ap.parse_args(argv)
+
+    if args.list_rules:
+        names = sorted(ALL_RULES)
+        if args.json:
+            print(json.dumps(names, indent=2))
+        else:
+            for name in names:
+                print(name)
+        return 0
+
+    if args.max_findings < 0:
+        ap.error("--max-findings must be a non-negative integer")
+
+    if args.check_additions and not args.compare:
+        ap.error("--check-additions requires --compare")
+    if args.compare and args.files:
+        ap.error("--compare cannot be combined with positional files")
+    if not args.compare and not args.files:
+        ap.error("the following arguments are required: files")
+
+    select = _parse_cli_rules(args.select, "--select", ap) if args.select else None
+    ignore = _parse_cli_rules(args.ignore, "--ignore", ap) if args.ignore else None
+
+    def read(path: str) -> str:
+        try:
+            return _read_input(path)
+        except (OSError, UnicodeDecodeError) as exc:
+            ap.error(f"cannot read {path}: {exc}")
+
+    if args.compare:
+        orig_path, rew_path = args.compare
+        if orig_path == "-" and rew_path == "-":
+            ap.error("cannot read both ORIGINAL and REWRITE from stdin")
+        orig_text = read(orig_path)
+        rew_text = read(rew_path)
+        findings = [
+            x for x in compare_texts(orig_text, rew_text, check_additions=args.check_additions)
+            if (select is None or x.rule in select) and (ignore is None or x.rule not in ignore)
+        ]
+        orig_stats = summary(orig_text)
+        rew_stats = summary(rew_text)
+        if args.json:
+            payload = {
+                "original": orig_path,
+                "rewrite": rew_path,
+                "original_stats": orig_stats,
+                "rewrite_stats": rew_stats,
+                "findings": [asdict(x) for x in findings],
+            }
+            print(json.dumps(payload, indent=2))
+        else:
+            print(
+                f"compare {orig_path} -> {rew_path}: {len(findings)} finding(s) | "
+                f"original {orig_stats['sentences']} sentences, rewrite {rew_stats['sentences']} sentences"
+            )
+            for x in findings:
+                location = f"{x.side}:{x.line}" if isinstance(x, ComparisonFinding) else f"{x.line:>4}"
+                print(f"  {location}  {x.rule:<18} {x.message}")
+        return 1 if len(findings) > args.max_findings else 0
 
     total = 0
     report = []
     for path in args.files:
-        if path == "-":
-            text = sys.stdin.read()
-        else:
-            with open(path, encoding="utf-8") as fh:
-                text = fh.read()
-        findings = check(text, strict=args.strict, terse=args.terse, check_quotes=args.check_quotes)
+        text = read(path)
+        findings = check(
+            text,
+            strict=args.strict,
+            terse=args.terse,
+            check_quotes=args.check_quotes,
+            select=select,
+            ignore=ignore,
+        )
         total += len(findings)
         stats = summary(text)
         if args.json:
@@ -595,8 +998,12 @@ def main(argv: list[str]) -> int:
             print(f"  {x.line:>4}  {rid:<5} {x.rule:<18} {x.message}")
     if args.json:
         print(json.dumps(report, indent=2))
-    return 1 if total else 0
+    return 1 if total > args.max_findings else 0
 
 
 if __name__ == "__main__":
+    for stream in (sys.stdin, sys.stdout):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if stream is not None and not stream.isatty() and callable(reconfigure):
+            reconfigure(encoding="utf-8")
     sys.exit(main(sys.argv[1:]))
