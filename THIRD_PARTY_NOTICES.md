@@ -2,7 +2,7 @@
 
 ## Dodaios/ste80-humanizer
 
-The base skill (`SKILL.md` core tables, modes, fidelity rules, and Pass 2 references), `assets/ste100-overview.png`, the original four `evals/`, and core `scripts/ste_check.py` features (v4.0.0 base plus v4.1.0 and v4.2.0 upgrades: `--select`, `--ignore`, `--list-rules`, `--max-findings`, rule-scoped inline suppression directives, `--compare`, `--check-additions`, nested fence handling, Unicode word counting, and UTF-8 pipes; upstream PRs #5 and #6 by @mvanhorn, #7 by @Rinn, and #11 by @rubenluetke) derive from Dodaios/ste80-humanizer (https://github.com/Dodaios/ste80-humanizer):
+The base skill (`SKILL.md` core tables, modes, fidelity rules, and Pass 2 references), `assets/ste100-overview.png`, the original four `evals/`, and core `scripts/ste_check.py` features (v4.0.0 base `99bc468` plus v4.1.0 and v4.2.0 commits `51a81c3`, `dc94757`, and `cec946b`: `--select`, `--ignore`, `--list-rules`, `--max-findings`, rule-scoped inline suppression directives, `--compare`, `--check-additions`, nested fence handling, Unicode word counting, and UTF-8 pipes) derive from Dodaios/ste80-humanizer (https://github.com/Dodaios/ste80-humanizer):
 
 ```
 MIT License

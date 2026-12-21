@@ -242,7 +242,7 @@ python scripts/ste_check.py SKILL.md README.md AGENTS.md PROVENANCE.md
 - [humanlayer/skills](https://github.com/humanlayer/skills) show-me skill by Dex Horthy (MIT). Part 3 adapts its PR-body template. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - [landaire/config](https://github.com/landaire/config) CLAUDE.md. Part 4 adapts its user-facing docs rules.
 - [i-have-adhd](https://github.com/ayghri/i-have-adhd) by Ayoub Ghriss (MIT). Part 5 adapts its actionable-output rules. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-- Prose is a standalone skill built on [Dodaios/ste80-humanizer](https://github.com/Dodaios/ste80-humanizer) (MIT, v4.0.0 base plus v4.1.0 and v4.2.0 checker upgrades including `--compare`, `--check-additions`, rule-scoped directives, and parsing fixes by @mvanhorn, @Rinn, and @rubenluetke). It adds Terse mode, bulk text, PR and review workflows, user-facing docs, and actionable output. The upstream repository remains the home of the STE-only variant.
+- Prose is a standalone skill built on [Dodaios/ste80-humanizer](https://github.com/Dodaios/ste80-humanizer) (MIT, v4.0.0 base plus v4.1.0 and v4.2.0 checker upgrades from commits `51a81c3`, `dc94757`, and `cec946b`). It adds Terse mode, bulk text, PR and review workflows, user-facing docs, and actionable output. The upstream repository remains the home of the STE-only variant.
 
 ## Disclaimer
 
