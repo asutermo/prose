@@ -3,7 +3,7 @@ name: prose
 description: "Use when writing or editing any prose a human reads."
 license: MIT
 metadata:
-  version: "5.6.0"
+  version: "5.7.0"
   author: "asutermo, Dodaios, Siqi Chen, Shreya Shankar, Dex Horthy, Ayoub Ghriss"
   sources:
     - "Five Principles for Generating Readable AI Text in Bulk, Shreya Shankar, Full Stack Data Lab (Oct 29, 2026) - https://fsdatalab.github.io/blog/agent-text-at-scale/"
@@ -12,6 +12,7 @@ metadata:
     - "PR body template from Humanlayer show-me skills (Dex Horthy, https://github.com/humanlayer/skills)"
     - "User-facing docs rules adapted from landaire/config CLAUDE.md (https://github.com/landaire/config)"
     - "Actionable-output rules adapted from i-have-adhd (Ayoub Ghriss, https://github.com/ayghri/i-have-adhd, MIT)"
+    - "Slop cue list distilled from Slop Sans (context-dot-dev/slopsans, https://github.com/context-dot-dev/slopsans): source/phrases.txt + source/cues.txt, filtered for email/social false positives (references/slop-cues.md; checker SLOP_SANS block)"
 ---
 
 # Prose
@@ -227,6 +228,8 @@ Keep human voice markers: odd specifics, mixed feelings, slang, first-person cho
 - Part 3 (`references/pr-and-reviews.md`): PRs, reviews, inline comments, async updates, tl;drs, and commits. Follow repo templates first (fallback PR body: Summary visual, Evidence, Merge Danger). Reviews lead with verdict and Blocking defects, never restating the diff. Async updates (Slack, email) use BLUF, ask, owner, deadline, and zero heading walls. Commits match repo shape, list observed commands under `Tested:` / `Not-tested:` where hooks allow, and text drafts never authorize commits, pushes, or reviews.
 - Part 4 (`references/user-facing-docs.md`): user-facing docs for users, not auditors. Open with a short tl;dr, put usage before contributor material, and show one common-case example. Move internals to a developer doc, write one line per paragraph, and use American English.
 - Part 5 (`references/actionable-output.md`): new instructions, fixes, and plans for ADHD readers. Lead with the next action, number bounded steps, and end with one concrete step under two minutes (never a §22 question). Suppress tangents, restate state each turn, give specific time estimates in new text only, show wins, state errors plainly, and cap lists to groups of five.
+- Slop cues (`references/slop-cues.md`): curated multi-word cliché list from Slop Sans (context-dot-dev/slopsans), grouped by § rule. Load when checking marketing copy, blog drafts, or anything that reads generically AI. Weak alone; the strongest cues are also in `ste_check.py`'s SLOP_SANS regex block.
+- Extending the checker (`references/extending-checker.md`): procedure for importing an external tell/phrase corpus - curation, false-positive filtering, dedupe against existing rules, source credit, and the test gate before landing new regexes.
 
 ## Checker
 
