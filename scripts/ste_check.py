@@ -68,6 +68,7 @@ SWAPS = {
     "revolutionize": "change", "unleash": "(delete)", "elevate your": "improve your",
     "nestled": "located", "bustling": "busy", "hidden gem": "(delete)",
     "must-visit": "(delete)", "gamechanging": "(delete)", "paradigm shift": "big change",
+    "the fact that": "(delete)", "in terms of": "(rephrase)",
     "with respect to": "about", "with regard to": "about",
     "in the process of": "(delete)", "is able to": "can", "are able to": "can",
     "at this point in time": "now",

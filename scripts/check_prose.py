@@ -61,6 +61,8 @@ SYNC_PAIRS = [
     "references/actionable-output.md",
     "references/text-at-scale.md",
     "references/pr-and-reviews.md",
+    "references/slop-cues.md",
+    "references/extending-checker.md",
     "scripts/ste_check.py",
     "scripts/check_prose.py",
 ]
